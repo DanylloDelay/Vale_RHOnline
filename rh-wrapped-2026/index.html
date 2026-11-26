@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071e22">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data:; script-src 'self' file:; style-src 'self' 'unsafe-inline' file:; img-src 'self' file: data:; media-src 'self' file: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <title>RH Wrapped 2026 · Celebrar quem somos</title>
+  <link rel="icon" href="assets/art/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="editor.css">
+  <script src="content/show.js" defer></script>
+  <script src="js/project.js" defer></script>
+  <script src="js/audio.js" defer></script>
+  <script src="js/app.js" defer></script>
+  <script src="js/export-bundle.js" defer></script>
+  <script src="js/editor.js" defer></script>
+</head>
+<body>
+<main id="app" class="app">
+  <header class="app-header">
+    <div class="wordmark"><span class="brand-symbol">r<span>h</span></span><span>WRAPPED<span class="brand-year">2026</span></span></div>
+    <div class="header-note">CELEBRAR QUEM SOMOS <span>—</span> FESTIVAL IMERSIVO</div>
+    <span class="offline"><i></i> EDIÇÃO PROTÓTIPO</span>
+  </header>
+  <div id="screen-shell" class="screen-shell">
+    <div id="stage" class="stage" role="region" aria-label="Palco audiovisual RH Wrapped 2026">
+      <canvas id="atmosphere" width="1920" height="1080" aria-hidden="true"></canvas>
+      <div class="stage-grid" aria-hidden="true"></div>
+      <div id="scenes"></div>
+      <div id="transition-disc" class="transition-disc" aria-hidden="true"></div>
+      <div id="blackout" class="blackout" aria-hidden="true" hidden></div>
+      <div class="stage-topline"><span>RH MATRICIAL <b>·</b> PROJETOS <b>·</b> RH ONLINE</span><span id="scene-index">SIDE A / 01</span></div>
+      <div class="prototype-tag">PRÉVIA CRIATIVA · CONTEÚDO FICTÍCIO</div>
+      <div id="intro" class="intro">
+        <div class="intro-copy"><p class="eyebrow"><span class="tiny-star">✳</span> RH WRAPPED / VOL. 2026</p><h1>Celebrar<br><em>quem somos.</em></h1><p class="intro-description">O nosso ano.<br>No volume máximo.</p><button id="start" class="start-button"><span class="play-triangle">▶</span> Dar o play <span class="button-arrow">↗</span></button><p class="audio-hint">Trilha original provisória · 5 minutos · Ative o som</p></div>
+        <div class="intro-art"><div class="sleeve"><span>CELEBRAR<br>QUEM SOMOS</span><div class="sleeve-orbit"></div><b>VOL.<br>2026</b></div><div class="intro-vinyl vinyl"><div class="vinyl-label"><span>RH<br>WRAPPED</span><b>2026</b></div></div><div class="festival-sticker">FEITO<br>DE GENTE<span>✳</span></div></div>
+        <div class="intro-bottom"><span>SETE ATOS. UM ANO DE HISTÓRIAS.</span><span>VOLUME 01 <b>●</b> 33⅓ RPM</span></div>
+      </div>
+      <div id="end-overlay" class="end-overlay" hidden><span>FIM DE UM ANO. COMEÇO DE MUITO MAIS.</span><button id="replay" class="start-button">↻ Ouvir de novo</button></div>
+    </div>
+  </div>
+  <footer class="console" aria-label="Controles da apresentação">
+    <nav id="chapters" class="chapters" aria-label="Atos"></nav>
+    <label class="seek-label"><span class="sr-only">Posição na apresentação em segundos</span><input id="seek" type="range" min="0" max="300" step="0.1" value="0" aria-label="Posição na apresentação em segundos"></label>
+    <div class="transport">
+      <div class="transport-left"><button id="play" class="icon-button primary" aria-label="Reproduzir" title="Reproduzir / pausar (Espaço)">▶</button><button id="previous" class="icon-button" aria-label="Ato anterior" title="Ato anterior (←)">|‹</button><button id="next" class="icon-button" aria-label="Próximo ato" title="Próximo ato (→)">›|</button><button id="restart" class="icon-button" aria-label="Reiniciar" title="Reiniciar (R)">↻</button><span class="timecode"><span id="current-time">00:00</span><span>/ 05:00</span></span><span id="current-act" class="current-act">O show vai começar</span></div>
+      <div class="transport-right"><span id="play-state" class="play-state">PRONTO PARA O PLAY</span><button id="edit" class="text-button" aria-label="Editar apresentação" title="Editar conteúdo (E)">EDITAR <span>E</span></button><button id="mode" class="text-button" aria-label="Alternar modo automático e manual" title="Manual pausa ao fim de cada ato">AUTO <span>↔</span></button><button id="mute" class="text-button" aria-label="Silenciar áudio" aria-pressed="false">SOM <span>◖))</span></button><button id="fullscreen" class="icon-button" aria-label="Tela cheia" title="Tela cheia (F)">⛶</button></div>
+    </div>
+    <div class="keyboard-hint">ESPAÇO <span>pausar</span> <b>·</b> ← → <span>navegar</span> <b>·</b> F <span>tela cheia</span><span class="content-note">Fotos ilustrativas e números de exemplo. Identidade e conteúdo sujeitos à validação.</span></div>
+  </footer>
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+  <noscript>Ative JavaScript para reproduzir esta apresentação offline.</noscript>
+</main>
+</body>
+</html>
