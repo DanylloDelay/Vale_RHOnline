@@ -160,6 +160,9 @@
     captureTime();
     const before = flow.snapshot(); callback();
     const after = flow.snapshot();
+    // Uma busca manual deve mostrar o destino inteiro, inclusive se o salto
+    // cruzar uma fronteira por poucos milissegundos com a música pausada.
+    if (before.act === 2 && after.act === 2 && before.time !== after.time) gallery?.clear();
     if (before.act !== after.act || before.page !== after.page || !before.started) {
       resetPhase(); transitionAt = performance.now(); renderKey = '';
     }

@@ -119,9 +119,10 @@
     const source = imageURL(object[key]);
     if (source) { const preview = el(kind === 'audio' ? 'audio' : 'img', 'pe-media-preview'); preview.src = source; if (kind === 'audio') { preview.controls = true; preview.preload = 'metadata'; } else { preview.alt = label; preview.loading = 'lazy'; } parent.append(preview); }
     if (kind === 'image') {
+      const galleryImage = draft.clip.photos.includes(object);
       grid(parent,
-        select('Enquadramento', object.fit || 'contain', [{ value: 'contain', label: 'Imagem inteira (sem cortar)' }, { value: 'cover', label: 'Preencher o quadro (pode cortar)' }], value => { object.fit = value; }),
-        select('Posição da imagem', object.position || '50% 50%', [{ value: '50% 50%', label: 'Centro' }, { value: '50% 0%', label: 'Parte superior' }, { value: '50% 100%', label: 'Parte inferior' }, { value: '0% 50%', label: 'Esquerda' }, { value: '100% 50%', label: 'Direita' }], value => { object.position = value; }));
+        select('Enquadramento', object.fit || (galleryImage ? 'cover' : 'contain'), [{ value: 'cover', label: 'Preencher o quadro (pode cortar)' }, { value: 'contain', label: 'Imagem inteira (sem cortar)' }], value => { object.fit = value; }),
+        select('Posição da imagem', object.position || '50% 50%', [{ value: '50% 50%', label: 'Centro' }, { value: '50% 25%', label: 'Centro alto' }, { value: '50% 0%', label: 'Parte superior' }, { value: '50% 100%', label: 'Parte inferior' }, { value: '0% 50%', label: 'Esquerda' }, { value: '100% 50%', label: 'Direita' }], value => { object.position = value; }));
     }
     parent.append(fileInput(kind === 'audio' ? 'Importar outro áudio' : 'Trocar por imagem do computador', kind === 'audio' ? 'audio/*,.mp3,.wav,.m4a,.ogg,.flac' : 'image/jpeg,image/png,image/webp,image/gif', async files => {
       const media = await ws().addMedia(files[0], { kind }); object[key] = media.token; changed(); render();
@@ -274,7 +275,7 @@
     }
     section.append(fileInput('Adicionar imagens à biblioteca', 'image/jpeg,image/png,image/webp,image/gif', async files => {
       let count = 0;
-      for (const file of files) { const item = await ws().addMedia(file, { kind: 'image' }); draft.clip.photos.push({ id: uid('photo'), image: item.token, caption: '', name: file.name, category: 'Novas fotos' }); count++; changed(); }
+      for (const file of files) { const item = await ws().addMedia(file, { kind: 'image' }); draft.clip.photos.push({ id: uid('photo'), image: item.token, caption: '', name: file.name, category: 'Novas fotos', fit: 'cover', position: '50% 25%' }); count++; changed(); }
       selectedPhoto = Math.max(0, draft.clip.photos.length - 1); render(); announce(count + ' imagem(ns) no rascunho. Selecione-as nas cenas antes de salvar.');
     }, true));
   }

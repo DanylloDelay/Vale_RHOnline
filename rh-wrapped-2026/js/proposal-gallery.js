@@ -93,6 +93,7 @@
       this.current = null;
       this.previous = null;
       this.key = '';
+      this.lastTime = null;
       this.preloads = new Map();
       this._prefetch(this.photos.slice(0, 12));
     }
@@ -138,11 +139,26 @@
       layer.element.remove();
     }
 
+    _classifyFrames(layer) {
+      const counts = { portrait: 0, landscape: 0 };
+      for (const frame of layer.frames) {
+        const loaded = frame.image.naturalWidth > 0 && frame.image.naturalHeight > 0;
+        const width = loaded ? frame.image.naturalWidth : frame.photo?.width;
+        const height = loaded ? frame.image.naturalHeight : frame.photo?.height;
+        const orientation = width > 0 && height > width * 1.1 ? 'portrait' : 'landscape';
+        frame.figure.dataset.orientation = orientation;
+        frame.figure.dataset.orientationIndex = String(counts[orientation]++);
+      }
+      layer.element.dataset.portraitCount = String(counts.portrait);
+    }
+
     _makeLayer(cue) {
       const element = this.document.createElement('div');
       const layout = Object.hasOwn(WEIGHTS, cue.layout) ? cue.layout : layoutFor(cue.photoIds.length);
       element.className = `p-gallery-layer p-gallery-layout--${layout}`;
       element.dataset.galleryCue = cue.id;
+      // A mesma cena conserva a composição ao pausar ou buscar no áudio.
+      element.dataset.variant = String([...String(cue.id)].reduce((sum, character) => sum + character.charCodeAt(0), 0) % 3);
       const ids = cue.photoIds.length ? cue.photoIds : [''];
       const layer = { element, frames: [], pending: ids.length, ready: false };
 
@@ -169,7 +185,7 @@
         image.decoding = 'async';
         image.loading = 'eager';
         image.draggable = false;
-        image.style.objectFit = photo && photo.fit === 'cover' ? 'cover' : 'contain';
+        image.style.objectFit = photo && photo.fit === 'contain' ? 'contain' : 'cover';
         image.style.objectPosition = safePosition(photo && photo.position);
         if (!image.style.objectPosition) image.style.objectPosition = '50% 50%';
 
@@ -197,6 +213,7 @@
           }
           layer.pending--;
           layer.ready = layer.pending === 0;
+          if (layer.ready && layer.frames.length === ids.length) this._classifyFrames(layer);
         };
         image.onload = () => ready(false);
         image.onerror = () => ready(true);
@@ -217,17 +234,25 @@
           figure.append(text);
         }
         element.append(figure);
-        layer.frames.push({ figure, image, blur, index });
+        layer.frames.push({ figure, image, blur, index, photo });
       });
+      this._classifyFrames(layer);
       return layer;
     }
 
     render(cue, time) {
       if (!cue || cue.kind !== 'gallery' || !Array.isArray(cue.photoIds)) return false;
       this._ensureRoot();
+      const position = Number.isFinite(time) ? time : cue.start;
+      const jumped = this.lastTime !== null && (position < this.lastTime - 0.05 || position > this.lastTime + 0.6);
+      this.lastTime = position;
+      if (jumped && this.previous) {
+        this._removeLayer(this.previous);
+        this.previous = null;
+      }
       const key = `${cue.id}|${cue.layout}|${cue.photoIds.join('|')}`;
       if (key !== this.key) {
-        const retain = this.current && this.current.ready ? this.current : this.previous || this.current;
+        const retain = jumped ? null : this.current && this.current.ready ? this.current : this.previous || this.current;
         if (this.current && this.current !== retain) this._removeLayer(this.current);
         if (this.previous && this.previous !== retain) this._removeLayer(this.previous);
         this.previous = retain;
@@ -241,8 +266,7 @@
         this._prefetchAfter(cue);
       }
 
-      const u = Math.max(0, (Number.isFinite(time) ? time : cue.start) - cue.start);
-      const arrival = this.reduced ? 1 : ease(u / 0.9);
+      const u = Math.max(0, position - cue.start);
       const crossfade = this.reduced ? 1 : ease(u / 0.42);
       // A camada anterior continua opaca por baixo; a fotografia nunca sai para o vazio.
       this.current.element.style.opacity = this.previous ? (this.current.ready ? String(0.08 + crossfade * 0.92) : '0') : '1';
@@ -252,16 +276,23 @@
       }
       for (const frame of this.current.frames) {
         if (this.reduced) {
-          frame.figure.style.transform = 'none';
+          frame.figure.style.setProperty('--motion-x', '0px');
+          frame.figure.style.setProperty('--motion-y', '0px');
+          frame.figure.style.setProperty('--motion-rotate', '0deg');
+          frame.figure.style.setProperty('--motion-scale', '1');
           continue;
         }
         const index = frame.index;
-        const base = this.current.frames.length === 1 ? -0.18 : [-0.32, 0.42, -0.28, 0.36, -0.3, 0.34][index % 6];
-        const x = Math.sin(u * 0.26 + index * 0.8) * 1.2;
-        const y = (1 - arrival) * 2 + Math.sin(u * 0.32 + index * 0.7) * 1.1;
-        const angle = base + Math.sin(u * 0.25 + index) * 0.06;
-        const scale = 0.994 + arrival * 0.006 + Math.sin(u * 0.48 + index * 0.73) * 0.0012;
-        frame.figure.style.transform = `translate3d(${x.toFixed(3)}px,${y.toFixed(3)}px,0) rotate(${angle.toFixed(3)}deg) scale(${scale.toFixed(5)})`;
+        const arrival = ease((u - index * 0.045) / 0.72);
+        const direction = index % 2 ? 1 : -1;
+        const x = direction * (1 - arrival) * 22 + Math.sin(u * 0.34 + index * 0.8) * 2.6;
+        const y = (1 - arrival) * 20 + Math.sin(u * 0.38 + index * 0.7) * 2.3;
+        const angle = direction * (1 - arrival) * 1.4 + Math.sin(u * 0.3 + index) * 0.18;
+        const scale = 0.976 + arrival * 0.024 + Math.sin(u * 0.44 + index * 0.73) * 0.003;
+        frame.figure.style.setProperty('--motion-x', `${x.toFixed(3)}px`);
+        frame.figure.style.setProperty('--motion-y', `${y.toFixed(3)}px`);
+        frame.figure.style.setProperty('--motion-rotate', `${angle.toFixed(3)}deg`);
+        frame.figure.style.setProperty('--motion-scale', scale.toFixed(5));
       }
       return true;
     }
@@ -272,6 +303,7 @@
       if (this.root) this.root.remove();
       this.root = this.current = this.previous = null;
       this.key = '';
+      this.lastTime = null;
     }
   }
 
