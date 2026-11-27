@@ -1,0 +1,163 @@
+/* Passagem do clipe para o encerramento. O relógio JS controla cada quadro. */
+#p-act-handoff {
+  position:absolute;
+  inset:0;
+  z-index:40;
+  overflow:hidden;
+  isolation:isolate;
+  pointer-events:none;
+  color:var(--paper,#f2f2df);
+}
+#p-act-handoff .p-handoff-left,
+#p-act-handoff .p-handoff-right {
+  position:absolute;
+  top:-24px;
+  bottom:-24px;
+  width:calc(50% + 4px);
+  overflow:hidden;
+  will-change:transform;
+  backface-visibility:hidden;
+}
+#p-act-handoff .p-handoff-left {
+  left:0;
+  transform:translateX(-105%);
+  border-right:3px solid var(--acid,#e4ef77);
+  background:
+    repeating-linear-gradient(90deg,#ffffff04 0 1px,transparent 1px 6px),
+    repeating-linear-gradient(0deg,#00000008 0 1px,transparent 1px 4px),
+    linear-gradient(112deg,#351169,#24104e 71%,#190f36);
+  box-shadow:inset -35px 0 70px #0004,18px 0 50px #0005;
+}
+#p-act-handoff .p-handoff-right {
+  right:0;
+  transform:translateX(105%);
+  border-left:3px solid var(--acid,#e4ef77);
+  background:
+    repeating-linear-gradient(90deg,#ffffff05 0 1px,transparent 1px 7px),
+    repeating-linear-gradient(0deg,#00000008 0 1px,transparent 1px 4px),
+    linear-gradient(73deg,#661037,#8d153f 48%,#9f3155);
+  box-shadow:inset 35px 0 70px #0003,-18px 0 50px #0005;
+}
+#p-act-handoff .p-handoff-left::before {
+  content:"";
+  position:absolute;
+  right:-545px;
+  top:48px;
+  width:1090px;
+  height:1090px;
+  border:54px solid #e4ef7720;
+  border-radius:50%;
+  box-shadow:0 0 0 37px #e4ef770a,0 0 0 79px #e4ef7711,0 0 0 120px #e4ef7709;
+}
+#p-act-handoff .p-handoff-left::after {
+  content:"LADO A / NOSSA HISTÓRIA";
+  position:absolute;
+  left:80px;
+  top:101px;
+  color:#f2f2df9c;
+  font:700 20px/1 Arial,Helvetica,sans-serif;
+  letter-spacing:5px;
+}
+#p-act-handoff .p-handoff-right::before {
+  content:"";
+  position:absolute;
+  left:138px;
+  top:155px;
+  width:674px;
+  height:731px;
+  border:2px solid #f2f2df35;
+  box-shadow:22px 22px 0 #f2f2df09,inset 0 0 0 16px #f2f2df06;
+  transform:rotate(8deg);
+}
+#p-act-handoff .p-handoff-right::after {
+  content:"✳";
+  position:absolute;
+  right:-118px;
+  top:148px;
+  color:var(--pink,#ed8eaf);
+  opacity:.18;
+  font:400 760px/.9 Arial,Helvetica,sans-serif;
+  transform:rotate(12deg);
+}
+#p-act-handoff .p-handoff-record {
+  position:absolute;
+  z-index:3;
+  left:50%;
+  top:42%;
+  width:510px;
+  height:510px;
+  border:3px solid #7c9190;
+  border-radius:50%;
+  opacity:0;
+  transform:translate(-50%,-50%) scale(.68) rotate(-26deg);
+  background:
+    conic-gradient(from 35deg,transparent 0deg,#f4fff82e 24deg,transparent 47deg,transparent 148deg,#c2e7df24 178deg,transparent 201deg),
+    repeating-radial-gradient(circle,#253334 0 2px,#0a1518 3px 5px,#3b4748 6px,#111c1e 7px 9px);
+  box-shadow:0 25px 70px #0008,inset 0 0 0 14px #0005,0 0 0 20px #f2f2df0d;
+  will-change:transform,opacity;
+  backface-visibility:hidden;
+}
+#p-act-handoff .p-handoff-record::after {
+  content:"";
+  position:absolute;
+  z-index:2;
+  inset:48.9%;
+  background:#1a3033;
+  border:1px solid #e8eee6;
+  border-radius:50%;
+}
+#p-act-handoff .p-handoff-record-label {
+  position:absolute;
+  inset:31%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  border-radius:50%;
+  color:#15353b;
+  background:var(--acid,#e4ef77);
+  box-shadow:0 0 0 5px #31484a,0 0 0 7px #d8e0c149;
+  text-align:center;
+}
+#p-act-handoff .p-handoff-record-label span {
+  margin-bottom:5px;
+  font:700 17px/1 Arial,Helvetica,sans-serif;
+  letter-spacing:2px;
+}
+#p-act-handoff .p-handoff-record-label strong {
+  font:900 36px/.9 Arial,Helvetica,sans-serif;
+  letter-spacing:-2px;
+}
+#p-act-handoff .p-handoff-record-label i {
+  margin-top:25px;
+  font:400 32px/.8 Arial,Helvetica,sans-serif;
+}
+#p-act-handoff .p-handoff-copy {
+  position:absolute;
+  z-index:4;
+  left:100px;
+  right:100px;
+  top:755px;
+  opacity:0;
+  text-align:center;
+  transform:rotate(-1.4deg);
+  will-change:opacity;
+}
+#p-act-handoff .p-handoff-copy strong {
+  display:block;
+  color:var(--paper,#f2f2df);
+  font:900 139px/.9 Arial,Helvetica,sans-serif;
+  letter-spacing:-7px;
+  text-shadow:7px 10px 0 #120b263b;
+}
+#p-act-handoff .p-handoff-copy span {
+  display:block;
+  width:max-content;
+  margin:28px auto 0;
+  padding:12px 22px;
+  border-top:1px solid #f2f2df68;
+  border-bottom:1px solid #f2f2df68;
+  color:var(--acid,#e4ef77);
+  font:700 23px/1 Arial,Helvetica,sans-serif;
+  letter-spacing:7px;
+}

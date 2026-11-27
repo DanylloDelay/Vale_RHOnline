@@ -94,10 +94,12 @@
   const audioPath = localMedia(C.clip.audioSrc);
   const track = audioPath ? new Audio(audioPath) : null;
   if (track) { track.preload = 'auto'; track.addEventListener('error', () => failAudio('Não foi possível abrir a música. Confira o arquivo local e pressione retomar para tentar novamente.')); }
-  let audioFailed = false, startingAudio = false, soundSequence = 0;
+  let audioFailed = false, startingAudio = false, soundSequence = 0, pendingSeek = null;
+  let seekPointerActive = false;
   let phaseBase = 0, phaseAnchor = performance.now();
   let motionPaused = false, renderKey = '', cueIndex = -1, noticeUntil = 0, controlsUntil = 0;
   let transitionAt = -10000, previousFrame = performance.now(), frames = 0, frameMs = 0;
+  let finaleBridge = false, finaleBridgeCovered = false, finaleIntroDelay = 0;
   const scenes = ['opening', 'stars', 'clip', 'finale'].map(id => $('p-' + id));
   const opacity = (element, value) => { if (element) element.style.opacity = clamp(value); };
   const transform = (element, value) => { if (element) element.style.transform = value; };
@@ -105,7 +107,29 @@
   const resetPhase = () => { phaseBase = 0; phaseAnchor = performance.now(); motionPaused = false; };
 
   function notify(message) { $('p-status').textContent = message; $('p-status').classList.add('visible'); noticeUntil = performance.now() + 4500; }
-  function stopSound() { soundSequence++; guide.stop(); if (track) track.pause(); startingAudio = false; }
+  function stopSound() { soundSequence++; pendingSeek = null; guide.stop(); if (track) track.pause(); startingAudio = false; }
+  function settleTrackSeek() {
+    if (!pendingSeek || pendingSeek.sequence !== soundSequence || pendingSeek.waitingMetadata || track.seeking || track.readyState === 0) return false;
+    if (Math.abs(track.currentTime - pendingSeek.target) > 0.4) return false;
+    pendingSeek = null;
+    return true;
+  }
+  function positionTrack(time) {
+    pendingSeek = { target: time, sequence: soundSequence, requestedAt: performance.now(), waitingMetadata: track.readyState === 0 };
+    try { track.currentTime = time; }
+    catch (error) { if (!pendingSeek.waitingMetadata) throw error; }
+    settleTrackSeek();
+  }
+  if (track) {
+    track.addEventListener('seeked', settleTrackSeek);
+    track.addEventListener('loadedmetadata', () => {
+      if (!pendingSeek || pendingSeek.sequence !== soundSequence || flow.state.act !== 2) return;
+      const target = pendingSeek.target;
+      pendingSeek.waitingMetadata = false;
+      try { track.currentTime = target; settleTrackSeek(); }
+      catch (_) { failAudio('Não foi possível chegar ao trecho escolhido. Clique em retomar para tentar novamente.'); }
+    });
+  }
   function failAudio(message) {
     audioFailed = true;
     if (flow.state.act === 2) { flow.pause(); stopSound(); }
@@ -121,7 +145,7 @@
     try {
       if (track) {
         if (s.playing && track.error) track.load();
-        track.currentTime = s.time; track.muted = s.muted;
+        positionTrack(s.time); track.muted = s.muted;
         if (!s.playing) return;
         audioFailed = false;
         await track.play();
@@ -149,11 +173,24 @@
     const s = flow.snapshot();
     if (s.act !== 2 || !s.playing || startingAudio) return;
     let time;
-    if (track) time = Number.isFinite(track.currentTime) ? track.currentTime : s.time;
+    if (track) {
+      // O relógio do arquivo pode conservar a posição antiga durante o seek.
+      // Até a confirmação, o palco e o controle mantêm o destino escolhido.
+      settleTrackSeek();
+      if (pendingSeek || track.seeking || track.readyState === 0) {
+        if (pendingSeek && performance.now() - pendingSeek.requestedAt > 8000) failAudio('A busca na música demorou mais que o esperado. Retome para tentar o trecho novamente.');
+        return;
+      }
+      time = Number.isFinite(track.currentTime) ? track.currentTime : s.time;
+    }
     else if (!audioFailed && guide.running) time = guide.getTime();
     else return;
     const next = flow.setTime(time);
-    if (next.act !== 2) { stopSound(); resetPhase(); renderKey = ''; transitionAt = performance.now(); }
+    if (next.act !== 2) {
+      stopSound(); resetPhase(); renderKey = ''; transitionAt = performance.now();
+      finaleBridge = next.act === 3 && !reduced;
+      finaleBridgeCovered = false; finaleIntroDelay = finaleBridge ? 1.55 : 0;
+    }
   }
 
   function action(callback) {
@@ -165,6 +202,8 @@
     if (before.act === 2 && after.act === 2 && before.time !== after.time) gallery?.clear();
     if (before.act !== after.act || before.page !== after.page || !before.started) {
       resetPhase(); transitionAt = performance.now(); renderKey = '';
+      finaleBridge = before.act === 2 && after.act === 3 && !reduced;
+      finaleBridgeCovered = false; finaleIntroDelay = finaleBridge ? 1.55 : 0;
     }
     if (before.act !== after.act || before.time !== after.time || before.playing !== after.playing) syncSound();
     render(performance.now()); showControls();
@@ -349,12 +388,36 @@
 
   function render(now) {
     const s = flow.snapshot();
+    const handoffTime = phaseTime();
+    const handoffActive = finaleBridge && s.started && s.act === 3 && s.page === 0 && handoffTime < 2.65;
+    const holdClip = handoffActive && handoffTime < 0.82;
+    const handoff = $('p-act-handoff');
+    if (handoff) {
+      handoff.hidden = !handoffActive;
+      if (handoffActive) {
+        const cover = smooth(handoffTime / 0.78) * (1 - smooth((handoffTime - 1.55) / 1.05));
+        transform(handoff.querySelector('.p-handoff-left'), `translateX(${-105 * (1 - cover)}%)`);
+        transform(handoff.querySelector('.p-handoff-right'), `translateX(${105 * (1 - cover)}%)`);
+        const enter = ease((handoffTime - 0.18) / 0.5), leave = smooth((handoffTime - 1.5) / 0.65);
+        const vinyl = handoff.querySelector('.p-handoff-record');
+        opacity(vinyl, enter * (1 - leave));
+        transform(vinyl, `translate(-50%,-50%) scale(${0.72 + enter * 0.28 + leave * 0.08}) rotate(${-22 + enter * 22 + handoffTime * 9}deg)`);
+        opacity(handoff.querySelector('.p-handoff-copy'), smooth((handoffTime - 0.46) / 0.25) * (1 - smooth((handoffTime - 1.45) / 0.38)));
+      }
+    }
+    if (finaleBridge && !holdClip && !finaleBridgeCovered) {
+      gallery?.clear(); finaleBridgeCovered = true;
+    }
+    if (finaleBridge && !handoffActive) finaleBridge = false;
     $('p-intro').hidden = s.started;
-    scenes.forEach((scene, index) => { scene.hidden = !s.started || index !== s.act; scene.classList.toggle('is-active', s.started && index === s.act); scene.setAttribute('aria-hidden', String(scene.hidden)); });
+    scenes.forEach((scene, index) => {
+      const visible = s.started && (holdClip ? index === 2 : index === s.act);
+      scene.hidden = !visible; scene.classList.toggle('is-active', visible); scene.setAttribute('aria-hidden', String(scene.hidden));
+    });
     const key = `${s.act}:${s.page}`;
     if (renderKey !== key) {
       renderKey = key;
-      if (s.act !== 2) gallery?.clear();
+      if (s.act !== 2 && !holdClip) gallery?.clear();
       if (s.act === 1) buildPeople(s.page);
       if (s.act === 2) cueIndex = -1;
       if (s.act === 3) {
@@ -372,7 +435,7 @@
     if (s.started && s.act === 2) animateClip(s.time);
     else $('p-curtain').hidden = true;
     if (s.started && s.act === 3) {
-      const p = reduced ? 1 : ease(phaseTime() / 1.2);
+      const p = reduced ? 1 : ease((phaseTime() - finaleIntroDelay) / 1.2);
       opacity($('p-finale-message'), p); transform($('p-finale-message'), `translateY(${(1 - p) * 75}px)`);
       transform($('p-finale').querySelector('.p-finale-vinyl'), `rotate(${reduced ? 16 : phaseTime() * 12}deg)`);
     }
@@ -380,9 +443,10 @@
       ? (s.time - C.clip.cues[flow.cueAt(s.time)].start) / 1.1
       : phaseTime() / 0.9;
     const disc = $('p-transition-disc');
-    opacity(disc, reduced || !s.started || (s.act === 2 && (flow.cueAt(s.time) === 0 || C.clip.cues[flow.cueAt(s.time)].kind === 'gallery')) ? 0 : Math.sin(clamp(transition) * Math.PI) * 0.18);
+    opacity(disc, handoffActive || reduced || !s.started || (s.act === 2 && (flow.cueAt(s.time) === 0 || C.clip.cues[flow.cueAt(s.time)].kind === 'gallery')) ? 0 : Math.sin(clamp(transition) * Math.PI) * 0.18);
     transform(disc, `translate(-50%,-50%) scale(${1 + clamp(transition) * 26}) rotate(${clamp(transition) * 90}deg)`);
-    $('p-stage').dataset.act = C.acts[s.act].id;
+    $('p-stage').dataset.act = holdClip ? C.acts[2].id : C.acts[s.act].id;
+    $('p-stage').dataset.handoff = handoffActive ? (holdClip ? 'closing' : 'revealing') : '';
     $('p-stage').dataset.cueId = C.clip.cues[flow.cueAt(s.time)].id;
     $('p-stage').dataset.page = String(s.page);
     $('p-stage').dataset.playing = String(s.playing);
@@ -393,6 +457,7 @@
     $('p-stage').dataset.audioTime = track ? track.currentTime.toFixed(3) : '';
     $('p-stage').dataset.audioDuration = track && Number.isFinite(track.duration) ? track.duration.toFixed(3) : '';
     $('p-stage').dataset.audioPaused = track ? String(track.paused) : '';
+    $('p-stage').dataset.seekTarget = pendingSeek ? pendingSeek.target.toFixed(2) : '';
     $('p-app').classList.toggle('is-paused', s.act === 2 ? !s.playing : motionPaused);
     updateUI(s);
     if (now > noticeUntil) $('p-status').classList.remove('visible');
@@ -416,7 +481,8 @@
     $('p-location').textContent = !s.started ? 'Quatro atos. Um grande show.' : `${String(s.act + 1).padStart(2, '0')} / ${C.acts[s.act].title}${s.act === 1 ? ` · tela ${s.page + 1} de ${C.manualPages.length}` : s.act === 3 ? ` · ${s.page + 1} de ${C.finale.pages.length}` : ''}`;
     $('p-clock').textContent = `${timecode(s.time)} / ${timecode(C.clip.duration)}`;
     $('p-clock').hidden = s.act !== 2;
-    $('p-seek').disabled = s.act !== 2; $('p-seek').value = s.time; $('p-seek').max = C.clip.duration;
+    $('p-seek').disabled = s.act !== 2; $('p-seek').max = C.clip.duration;
+    if (!seekPointerActive) $('p-seek').value = s.time;
     $('p-seek').setAttribute('aria-valuetext', `${timecode(s.time)} de ${timecode(C.clip.duration)}`);
     const skip = $('p-clipskip'); if (skip) skip.hidden = s.act !== 2;
     $('p-mute').textContent = s.muted ? 'MUDO' : 'SOM'; $('p-mute').setAttribute('aria-pressed', String(s.muted));
@@ -500,7 +566,15 @@
   $('p-play').addEventListener('click', toggle);
   $('p-fullscreen').addEventListener('click', fullscreen);
   $('p-mute').addEventListener('click', () => { flow.state.muted = !flow.state.muted; guide.setMuted(flow.state.muted); if (track) track.muted = flow.state.muted; render(performance.now()); });
-  $('p-seek').addEventListener('input', event => action(() => flow.seek(event.target.value)));
+  $('p-seek').addEventListener('input', event => {
+    const destination = Number(event.currentTarget.value);
+    action(() => flow.seek(destination));
+  });
+  $('p-seek').addEventListener('pointerdown', () => { seekPointerActive = true; });
+  const releaseSeekPointer = () => { seekPointerActive = false; };
+  document.addEventListener('pointerup', releaseSeekPointer);
+  document.addEventListener('pointercancel', releaseSeekPointer);
+  window.addEventListener('blur', releaseSeekPointer);
   $('p-clipskip')?.addEventListener('click', () => action(() => flow.finishClip()));
   document.querySelectorAll('button[data-act]').forEach(button => button.addEventListener('click', () => action(() => flow.goAct(Number(button.dataset.act)))));
   $('p-app').addEventListener('pointermove', showControls, { passive: true });
@@ -516,6 +590,7 @@
     showControls();
   });
   document.addEventListener('visibilitychange', () => {
+    seekPointerActive = false;
     if (document.hidden && flow.state.started) {
       captureTime();
       if (flow.state.act === 2) { flow.pause(); stopSound(); }

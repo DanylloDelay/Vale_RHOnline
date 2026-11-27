@@ -8,16 +8,17 @@
   <title>Celebrar Quem Somos — Proposta em quatro atos</title>
   <link rel="icon" href="assets/art/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css?v=037510b426ae">
-  <link rel="stylesheet" href="proposta.css?v=8475fe761c5e">
+  <link rel="stylesheet" href="proposta.css?v=13b0e87757cc">
   <link rel="stylesheet" href="proposta-numeros.css?v=9ab626af1c8f">
   <link rel="stylesheet" href="proposta-legendas.css?v=162e6525398b">
-  <link rel="stylesheet" href="proposta-fotos.css?v=95fa7849c758">
+  <link rel="stylesheet" href="proposta-fotos.css?v=ba74bcca2c97">
+  <link rel="stylesheet" href="proposta-encerramento.css?v=7e822b546a16">
   <link rel="stylesheet" href="proposta-editor.css?v=6a9c61621287">
   <link rel="stylesheet" href="proposta-firebase.css?v=fba4c547434f">
   <script src="content/song.js?v=a031c29acb33" defer></script>
   <script src="content/metrics.js?v=fb6a91f2f5e9" defer></script>
   <script src="content/photos.js?v=cce3d6456d27" defer></script>
-  <script src="js/proposal-gallery.js?v=104df4e8c74a" defer></script>
+  <script src="js/proposal-gallery.js?v=a92c1130effb" defer></script>
   <script src="content/proposal.js?v=eaf406a4523b" defer></script>
   <script src="js/proposal-flow.js?v=53821a6b4bf8" defer></script>
   <script src="js/proposal-lyrics.js?v=0ea5243cd057" defer></script>
@@ -27,7 +28,7 @@
   <script src="content/firebase-config.js?v=1742e3d8eb14" defer></script>
   <script src="js/proposal-firebase.js?v=c43fd4110a59" defer></script>
   <script src="js/proposal-editor.js?v=e3c0f2739ccc" defer></script>
-  <script src="js/proposal.js?v=1fb5a0f735b8" defer></script>
+  <script src="js/proposal.js?v=cda7f4528c91" defer></script>
 </head>
 <body>
   <main id="p-app" class="app p-app">
@@ -96,6 +97,12 @@
         </div>
 
         <div id="p-transition-disc" class="p-transition-disc" aria-hidden="true"><div></div></div>
+        <div id="p-act-handoff" class="p-act-handoff" aria-hidden="true" hidden>
+          <div class="p-handoff-left"></div>
+          <div class="p-handoff-right"></div>
+          <div class="p-handoff-record"><div class="p-handoff-record-label"><span>NO MESMO</span><strong>RITMO</strong><i>✳</i></div></div>
+          <div class="p-handoff-copy"><strong>UM SÓ TIME.</strong><span>O SHOW CONTINUA</span></div>
+        </div>
         <div id="p-curtain" class="p-curtain" aria-hidden="true" hidden><div class="p-curtain-left"></div><div class="p-curtain-right"></div><span>O NOSSO ANO.<br><b>NO VOLUME MÁXIMO.</b><i>✳</i></span></div>
 
         <section id="p-intro" class="p-intro" aria-label="Iniciar proposta">

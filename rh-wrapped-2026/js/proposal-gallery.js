@@ -168,6 +168,7 @@
         const figure = this.document.createElement('figure');
         figure.className = `p-gallery-frame p-gallery-frame--${index + 1}${caption ? ' has-caption' : ''}`;
         figure.dataset.photoId = id;
+        figure.setAttribute('aria-busy', 'true');
         const media = this.document.createElement('div');
         media.className = 'p-gallery-media';
 
@@ -205,6 +206,7 @@
         const ready = failed => {
           if (settled) return;
           settled = true;
+          figure.setAttribute('aria-busy', 'false');
           if (failed) {
             image.hidden = true;
             blur.hidden = true;
@@ -213,7 +215,9 @@
           }
           layer.pending--;
           layer.ready = layer.pending === 0;
-          if (layer.ready && layer.frames.length === ids.length) this._classifyFrames(layer);
+          // Cada foto corrige seu enquadramento assim que chega; uma mídia lenta
+          // não prende a orientação nem a entrada das demais fotografias.
+          if (layer.frames.length === ids.length) this._classifyFrames(layer);
         };
         image.onload = () => ready(false);
         image.onerror = () => ready(true);
@@ -252,7 +256,9 @@
       }
       const key = `${cue.id}|${cue.layout}|${cue.photoIds.join('|')}`;
       if (key !== this.key) {
-        const retain = jumped ? null : this.current && this.current.ready ? this.current : this.previous || this.current;
+        // Conservar somente a cena imediatamente anterior, mesmo parcialmente
+        // carregada. Recuperar uma camada mais antiga exibiria registros remotos.
+        const retain = jumped ? null : this.current;
         if (this.current && this.current !== retain) this._removeLayer(this.current);
         if (this.previous && this.previous !== retain) this._removeLayer(this.previous);
         this.previous = retain;
@@ -268,11 +274,15 @@
 
       const u = Math.max(0, position - cue.start);
       const crossfade = this.reduced ? 1 : ease(u / 0.42);
-      // A camada anterior continua opaca por baixo; a fotografia nunca sai para o vazio.
-      this.current.element.style.opacity = this.previous ? (this.current.ready ? String(0.08 + crossfade * 0.92) : '0') : '1';
-      if (this.current.ready && crossfade >= 1 && this.previous) {
-        this._removeLayer(this.previous);
-        this.previous = null;
+      // A dissolução pertence ao relógio do áudio, sem barreira coletiva de carga.
+      // Quadros pendentes mostram seu fundo; falhas usam a contingência individual.
+      this.current.element.style.opacity = this.previous ? String(crossfade) : '1';
+      if (this.previous) {
+        this.previous.element.style.opacity = String(1 - crossfade);
+        if (crossfade >= 1) {
+          this._removeLayer(this.previous);
+          this.previous = null;
+        }
       }
       for (const frame of this.current.frames) {
         if (this.reduced) {
