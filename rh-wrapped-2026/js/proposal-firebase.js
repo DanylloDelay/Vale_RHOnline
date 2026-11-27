@@ -6,6 +6,13 @@
   const CONFIG = root.PROPOSAL_FIREBASE_CONFIG || {};
   const SDK = root.ProposalFirebaseSDK;
   const ownerEmail = String(CONFIG.authorizedEditorEmail || '').trim().toLowerCase();
+  const adminLogin = {
+    username: String(CONFIG.adminLogin?.username || '').trim().toLowerCase(),
+    email: String(CONFIG.adminLogin?.email || '').trim().toLowerCase(),
+    uid: String(CONFIG.adminLogin?.uid || '').trim(),
+    claim: String(CONFIG.adminLogin?.claim || '').trim()
+  };
+  const adminMode = Object.values(adminLogin).every(Boolean);
   const namespace = String(CONFIG.databasePath || 'rhWrapped2026');
   const FILE = /^assets\/firebase\/(m\d{3}|a[01])\.(webp|jpg|png|gif|mp3|wav|m4a|ogg|webm|flac|aac)$/i;
   const UPLOAD = /^upload:[a-z0-9-]{1,90}$/i;
@@ -17,13 +24,14 @@
   let content = null, revision = null, updatedAt = null;
   let app, auth, db, user = null, cacheDB = null, mediaIndex = null;
   let authMemory = false, authUsable = true;
+  let identityAuthorized = false, identityGeneration = 0;
   let connected = false, transportConnected = false, initialized = false, permissionRejected = false;
   let busy = false, refreshing = false, pending = null, warning = '', operations = Promise.resolve();
   let bar, statusLabel, refreshButton, accountButton, login, loginMessage, emailInput, passwordInput, authBusy = false;
   let loginPreviouslyFocused = null, loginActions = [];
   const fail = message => { throw new Error(message); };
   const normalizedEmail = value => String(value || '').trim().toLowerCase();
-  const canEdit = () => Boolean(authUsable && ownerEmail && user && user.emailVerified === true && normalizedEmail(user.email) === ownerEmail && !permissionRejected);
+  const canEdit = () => Boolean(authUsable && user && identityAuthorized && !permissionRejected);
   const readRef = suffix => SDK.ref(db, namespace + (suffix ? '/' + suffix : ''));
   const snapshotValue = snapshot => snapshot && typeof snapshot.val === 'function' ? snapshot.val() : null;
   const own = (value, key) => Object.prototype.hasOwnProperty.call(value || {}, key);
@@ -45,13 +53,13 @@
   }
   function errorMessage(error) {
     const code = String(error?.code || '').toLowerCase();
-    if (/invalid-credential|wrong-password|user-not-found/.test(code)) return 'E-mail ou senha incorretos.';
+    if (/invalid-credential|wrong-password|user-not-found/.test(code)) return adminMode ? 'Usuário ou senha incorretos.' : 'E-mail ou senha incorretos.';
     if (/email-already-in-use/.test(code)) return 'Este e-mail já tem acesso cadastrado. Use Entrar ou Redefinir senha.';
     if (/weak-password/.test(code)) return 'Use uma senha com pelo menos seis caracteres.';
     if (/invalid-email/.test(code)) return 'Preencha um e-mail válido.';
     if (/too-many-requests/.test(code)) return 'Muitas tentativas. Aguarde um pouco antes de tentar novamente.';
     if (/operation-not-allowed/.test(code)) return 'O acesso por e-mail e senha precisa estar habilitado no Firebase.';
-    if (/permission[_-]denied|unauthorized/.test(code)) return 'O Firebase não autorizou esta alteração. Confirme o e-mail da conta autorizada e entre novamente.';
+    if (/permission[_-]denied|unauthorized/.test(code)) return adminMode ? 'O Firebase não autorizou esta alteração. Entre novamente com o usuário autorizado.' : 'O Firebase não autorizou esta alteração. Confirme o e-mail da conta autorizada e entre novamente.';
     if (/network-request-failed|unavailable|disconnected/.test(code)) return 'Não foi possível conectar ao Firebase. O rascunho foi preservado.';
     return error?.message || String(error);
   }
@@ -61,7 +69,7 @@
   }
   function storageMessage() {
     if (!connected || !transportConnected) return 'OFFLINE — usando a última configuração deste navegador. Arquivos já guardados podem ser exibidos. Reconecte antes de salvar a versão compartilhada.';
-    if (!canEdit()) return user && !user.emailVerified ? 'Confirme o e-mail da conta autorizada para editar. A visualização continua pública.' : 'Online · somente leitura. Entre com a conta autorizada e confirme o e-mail para editar.';
+    if (!canEdit()) return adminMode ? 'Online · somente leitura. Entre com o usuário autorizado para editar a versão compartilhada.' : user && !user.emailVerified ? 'Confirme o e-mail da conta autorizada para editar. A visualização continua pública.' : 'Online · somente leitura. Entre com a conta autorizada e confirme o e-mail para editar.';
     if (pending != null) return 'Outra versão foi salva. Exporte seu rascunho e atualize antes de aplicar alterações.';
     const quota = counts();
     return 'Online · versão ' + revision + '. Salvar e aplicar altera a apresentação compartilhada. Plano gratuito: até 100 novas imagens (' + quota.images + ' usadas) e 2 novos áudios (' + quota.audio + ' usados). Imagens: até 300 KB após otimização; áudio: até 5 MiB. ' + (authMemory ? 'Sessão temporária: entre novamente ao reabrir a página. ' : '') + warning;
@@ -78,10 +86,11 @@
       bar.dataset.state = online ? pending != null ? 'pending' : 'online' : 'offline'; bar.title = storageMessage();
       refreshButton.hidden = online && pending == null; refreshButton.disabled = refreshing || busy;
       refreshButton.textContent = refreshing ? 'Atualizando…' : pending != null ? 'Atualizar versão' : 'Reconectar';
-      accountButton.textContent = user ? user.emailVerified ? 'Minha conta' : 'Confirmar e-mail' : 'Entrar para editar';
+      accountButton.textContent = user ? adminMode || user.emailVerified ? 'Minha conta' : 'Confirmar e-mail' : 'Entrar para editar';
     }
     if (login) {
-      login.querySelector('[data-pf-account]').textContent = (user ? (user.email || 'Conta conectada') + (user.emailVerified ? ' · e-mail confirmado' : ' · e-mail ainda não confirmado') : 'A edição usa e-mail e senha do Firebase. Nenhuma senha é gravada neste projeto.') + (authMemory ? ' Sessão temporária: o acesso será solicitado ao reabrir.' : '');
+      const displayName = adminMode && normalizedEmail(user?.email) === adminLogin.email ? adminLogin.username : user?.email || 'Conta conectada';
+      login.querySelector('[data-pf-account]').textContent = (adminMode ? user ? displayName + (canEdit() ? ' · acesso autorizado' : ' · somente leitura') : 'Entre com o usuário e a senha do projeto ou com o e-mail corporativo autorizado. Nenhuma senha é gravada neste projeto.' : user ? displayName + (user.emailVerified ? ' · e-mail confirmado' : ' · e-mail ainda não confirmado') : 'A edição usa e-mail e senha do Firebase. Nenhuma senha é gravada neste projeto.') + (authMemory ? ' Sessão temporária: o acesso será solicitado ao reabrir.' : '');
       login.querySelectorAll('[data-pf-verified-action]').forEach(node => { node.hidden = !user || user.emailVerified; });
       login.querySelector('[data-pf-signout]').hidden = !user;
       loginActions.forEach(node => { node.disabled = authBusy; });
@@ -175,14 +184,29 @@
     mediaIndex = value && typeof value === 'object' ? value : {}; paint(); return mediaIndex;
   }
   async function setUser(next) {
-    user = next || null; permissionRejected = false; mediaIndex = null; paint();
+    const generation = ++identityGeneration, identity = next || null;
+    user = identity; identityAuthorized = false; permissionRejected = false; mediaIndex = null; paint();
+    if (!identity || !authUsable) return;
+    let allowed = Boolean(ownerEmail && identity.emailVerified === true && normalizedEmail(identity.email) === ownerEmail);
+    if (adminMode && identity.uid === adminLogin.uid) {
+      try {
+        // O alias e o e-mail público não concedem permissão. O token precisa do UID e da claim booleana.
+        const token = SDK.getIdTokenResult ? await SDK.getIdTokenResult(identity) : await identity.getIdTokenResult?.();
+        allowed ||= token?.claims?.[adminLogin.claim] === true;
+      } catch (error) {
+        if (generation === identityGeneration && user === identity) { warning = errorMessage(error); paint(); }
+      }
+    }
+    // Uma consulta de token anterior ao logout ou à troca de conta nunca pode reabrir a edição.
+    if (generation !== identityGeneration || user !== identity || auth.currentUser !== identity) return;
+    identityAuthorized = allowed; paint();
     if (canEdit() && initialized) try { await readIndex(); } catch (error) { warning = errorMessage(error); paint(); }
   }
   async function initialize() {
     await local.ready; content = clone(local.getCurrent());
     cacheDB = await openCache();
     try {
-      if (!SDK || !CONFIG.firebaseConfig || !/^[a-z0-9_-]+$/i.test(namespace) || !ownerEmail) fail('A conexão Firebase desta publicação ainda não foi configurada.');
+      if (!SDK || !CONFIG.firebaseConfig || !/^[a-z0-9_-]+$/i.test(namespace) || !(ownerEmail || adminMode)) fail('A conexão Firebase desta publicação ainda não foi configurada.');
       app = SDK.initializeApp(CONFIG.firebaseConfig, 'RHWrapped2026');
       auth = SDK.getAuth(app); db = SDK.getDatabase(app);
       try { await SDK.setPersistence(auth, SDK.browserSessionPersistence); }
@@ -194,7 +218,8 @@
         } else authUsable = false;
         warning = authUsable ? 'O navegador bloqueou a sessão persistente; o acesso será temporário.' : 'O navegador bloqueou o armazenamento de login. A visualização pública continua disponível.';
       }
-      SDK.onAuthStateChanged(auth, next => { setUser(next); }, error => { warning = errorMessage(error); paint(); });
+      const observeIdentity = SDK.onIdTokenChanged || SDK.onAuthStateChanged;
+      observeIdentity(auth, next => { setUser(next); }, error => { setUser(null); warning = errorMessage(error); paint(); });
       SDK.onValue(SDK.ref(db, '.info/connected'), snapshot => {
         const wasConnected = transportConnected; transportConnected = snapshotValue(snapshot) === true; paint();
         if (initialized && transportConnected && !wasConnected && !busy) latest(false);
@@ -214,7 +239,7 @@
     paint(); return clone(content);
   }
   function requireEditor() {
-    if (!canEdit()) fail('Entre com a conta autorizada e confirme o e-mail para salvar.');
+    if (!canEdit()) fail(adminMode ? 'Entre com o usuário autorizado para salvar.' : 'Entre com a conta autorizada e confirme o e-mail para salvar.');
     if (!connected || !transportConnected) fail('Sem conexão: o rascunho continua aberto. Reconecte antes de salvar online.');
     if (pending != null) fail('Há uma versão mais recente. Exporte seu rascunho e atualize antes de salvar.');
   }
@@ -314,7 +339,7 @@
   }
   async function addMedia(file, options = {}) {
     await facade.ready;
-    if (!canEdit()) fail('Entre com a conta autorizada e confirme o e-mail para enviar arquivos.');
+    if (!canEdit()) fail(adminMode ? 'Entre com o usuário autorizado para enviar arquivos.' : 'Entre com a conta autorizada e confirme o e-mail para enviar arquivos.');
     if (!connected || !transportConnected) { warning = 'O arquivo fica somente neste navegador até a conexão voltar e você salvar online.'; paint(); return local.addMedia(file, options); }
     return upload(file, options);
   }
@@ -357,10 +382,15 @@
     if (authBusy) return; authBusy = true; paint();
     try { if (!auth) fail('O Firebase desta publicação ainda não está disponível.'); if (!authUsable) fail('O navegador bloqueou o login. Habilite o armazenamento da sessão ou use outro navegador; a visualização pública continua disponível.'); await operation(); }
     catch (error) { announceLogin(errorMessage(error), true); }
-    finally { authBusy = false; paint(); }
+    finally { passwordInput.value = ''; authBusy = false; paint(); }
   }
   function accountEmail() {
     const email = normalizedEmail(emailInput.value);
+    if (adminMode) {
+      if (email === adminLogin.username) return adminLogin.email;
+      if (ownerEmail && email === ownerEmail) return ownerEmail;
+      fail('Use o usuário autorizado para este projeto ou o e-mail corporativo autorizado.');
+    }
     if (!email || email !== ownerEmail) fail('Use o e-mail autorizado para este projeto: ' + ownerEmail);
     return email;
   }
@@ -370,13 +400,14 @@
     const current = auth.currentUser;
     if (SDK.reload) await SDK.reload(current); else await current.reload();
     if (SDK.getIdToken) await SDK.getIdToken(current, true); else await current.getIdToken(true);
+    if (auth.currentUser !== current) return auth.currentUser;
     await setUser(auth.currentUser); return auth.currentUser;
   }
   async function openLogin() {
     if (!login) return;
     root.RHProposal?.pause?.(); loginPreviouslyFocused = doc.activeElement;
     if (doc.fullscreenElement) try { await doc.exitFullscreen(); } catch (_) { /* O diálogo usa a camada superior. */ }
-    emailInput.value = user?.email || ownerEmail; passwordInput.value = ''; paint();
+    emailInput.value = adminMode ? normalizedEmail(user?.email) === ownerEmail && ownerEmail ? ownerEmail : adminLogin.username : user?.email || ownerEmail; passwordInput.value = ''; paint();
     login.hidden = false; if (login.showModal) login.showModal(); else login.setAttribute('open', '');
     announceLogin(canEdit() ? 'Sua conta está autorizada. Feche para abrir EDIÇÃO.' : storageMessage()); emailInput.focus();
   }
@@ -390,16 +421,18 @@
     login = element('dialog', 'pf-login'); login.id = 'proposal-firebase-login'; login.setAttribute('aria-label', 'Entrar para editar a apresentação');
     const header = element('header', 'pf-login-header'); header.append(element('p', 'pf-eyebrow', 'EDIÇÃO COMPARTILHADA'), element('h1', '', 'Seu acesso ao projeto'));
     const account = element('p', 'pf-account'); account.dataset.pfAccount = '';
-    const emailLabel = element('label', '', 'E-mail autorizado'); emailInput = element('input', 'pf-input'); emailInput.type = 'email'; emailInput.autocomplete = 'username'; emailInput.id = 'pf-email'; emailLabel.htmlFor = emailInput.id;
+    const emailLabel = element('label', '', adminMode ? 'Usuário' : 'E-mail autorizado'); emailInput = element('input', 'pf-input'); emailInput.type = adminMode ? 'text' : 'email'; emailInput.autocomplete = 'username'; emailInput.id = 'pf-email'; emailLabel.htmlFor = emailInput.id;
     const passwordLabel = element('label', '', 'Senha'); passwordInput = element('input', 'pf-input'); passwordInput.type = 'password'; passwordInput.autocomplete = 'current-password'; passwordInput.id = 'pf-password'; passwordInput.minLength = 6; passwordLabel.htmlFor = passwordInput.id;
     const fields = element('div', 'pf-fields'); fields.append(emailLabel, emailInput, passwordLabel, passwordInput);
     const actions = element('div', 'pf-actions');
     const button = (text, action, className = '') => { const node = element('button', 'pf-button ' + className, text); node.type = 'button'; node.addEventListener('click', () => authOperation(action)); loginActions.push(node); return node; };
-    actions.append(button('Entrar', async () => { const email = accountEmail(), secret = password(); try { await SDK.signInWithEmailAndPassword(auth, email, secret); await refreshIdentity(); announceLogin(canEdit() ? 'Acesso autorizado. Feche este painel e use EDIÇÃO.' : 'Conta conectada. Confirme seu e-mail para liberar a edição.'); } finally { passwordInput.value = ''; } }, 'pf-primary'));
+    actions.append(button('Entrar', async () => { const email = accountEmail(), secret = password(); try { await SDK.signInWithEmailAndPassword(auth, email, secret); await refreshIdentity(); announceLogin(canEdit() ? 'Acesso autorizado. Feche este painel e use EDIÇÃO.' : adminMode ? 'Conta conectada, mas sem permissão de edição. Entre novamente com o usuário autorizado.' : 'Conta conectada. Confirme seu e-mail para liberar a edição.'); } finally { passwordInput.value = ''; } }, 'pf-primary'));
+    if (!adminMode) {
     actions.append(button('Criar meu acesso', async () => { const email = accountEmail(), secret = password(); try { await SDK.createUserWithEmailAndPassword(auth, email, secret); await setUser(auth.currentUser); announceLogin('Acesso criado. Use Enviar confirmação de e-mail e abra a mensagem recebida.'); } finally { passwordInput.value = ''; } }));
     const send = button('Enviar confirmação de e-mail', async () => { if (!auth.currentUser) fail('Entre na conta primeiro.'); await SDK.sendEmailVerification(auth.currentUser); announceLogin('Confirmação solicitada. Abra a mensagem do Firebase e confirme o e-mail.'); }); send.dataset.pfVerifiedAction = ''; actions.append(send);
     const verify = button('Já confirmei meu e-mail', async () => { await refreshIdentity(); announceLogin(canEdit() ? 'E-mail confirmado. A edição está liberada.' : 'A confirmação ainda não apareceu. Confira o link recebido e tente novamente.'); }); verify.dataset.pfVerifiedAction = ''; actions.append(verify);
     actions.append(button('Redefinir senha', async () => { const email = accountEmail(); await SDK.sendPasswordResetEmail(auth, email); announceLogin('Redefinição solicitada. Confira a caixa de entrada e o spam desse e-mail.'); }));
+    }
     const out = button('Sair / trocar conta', async () => { await SDK.signOut(auth); await setUser(null); passwordInput.value = ''; announceLogin('Conta desconectada. A apresentação permanece disponível para visualizar.'); }); out.dataset.pfSignout = ''; actions.append(out);
     loginMessage = element('p', 'pf-message'); loginMessage.setAttribute('role', 'status'); loginMessage.setAttribute('aria-live', 'polite');
     const close = element('button', 'pf-button pf-close', 'Fechar'); close.type = 'button'; close.addEventListener('click', closeLogin); loginActions.push(close);

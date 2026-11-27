@@ -10,6 +10,12 @@ window.PROPOSAL_FIREBASE_CONFIG = {
   },
   "databasePath": "rhWrapped2026",
   "authorizedEditorEmail": "danyllo.tozeti@vale.com",
+  "adminLogin": {
+    "username": "admin",
+    "email": "rh-wrapped-admin@rh-online-vale.firebaseapp.com",
+    "uid": "rh-wrapped-2026-admin",
+    "claim": "rhWrappedEditor"
+  },
   "plan": "Spark",
   "limits": {
     "imageBytes": 307200,
