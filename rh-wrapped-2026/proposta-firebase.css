@@ -1,0 +1,20 @@
+/* Operação online fora do palco. O telão mantém a composição aprovada. */
+.p-header .pf-online{display:flex;align-items:center;gap:8px;margin-left:auto;color:#c5e7cb;font-size:10px;letter-spacing:.1px;line-height:1.25;white-space:nowrap}
+.pf-online>span:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#a5dc88;margin-right:6px}
+.pf-online[data-state="offline"],.pf-online[data-state="pending"]{color:#ffe7a5}
+.pf-online[data-state="offline"]>span:before,.pf-online[data-state="pending"]>span:before{background:#ffe7a5}
+.pf-online button{border:1px solid #b9d7cb66;border-radius:4px;background:transparent;padding:5px 8px;color:inherit;font:inherit;cursor:pointer}
+.pf-online button:hover,.pf-online button:focus-visible{border-color:currentColor;background:#ffffff12}
+.pf-online button:disabled{opacity:.55;cursor:wait}.pf-online button[hidden]{display:none}
+body[data-proposal-firebase-editable="false"] #p-edit{display:none!important}
+.pf-login{width:min(600px,calc(100vw - 30px));max-height:calc(100dvh - 40px);overflow:auto;border:1px solid #688c81;border-radius:16px;padding:30px;background:#102d32;color:#f4f5e9;font-family:Arial,Helvetica,sans-serif;box-shadow:0 24px 100px #0008}
+.pf-login::backdrop{background:#021317cc;backdrop-filter:blur(5px)}.pf-login:not([open]){display:none}
+.pf-login-header h1{font-size:29px;line-height:1.05;margin:8px 0 16px;letter-spacing:-1px}.pf-eyebrow{font-size:10px;letter-spacing:2px;color:#ddeb8d;margin:0}
+.pf-account{font-size:13px;line-height:1.5;color:#b9d0c7;overflow-wrap:anywhere}.pf-fields{display:grid;gap:8px;margin-top:24px}
+.pf-fields label{font-size:12px;font-weight:700;margin-top:8px}.pf-input{width:100%;min-height:44px;border:1px solid #547368;border-radius:5px;padding:10px;background:#071f24;color:#fff;font:inherit;font-size:15px}
+.pf-input:focus-visible{outline:2px solid #ddeb8d;outline-offset:2px}.pf-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:22px}
+.pf-button{border:1px solid #6b9082;border-radius:5px;padding:11px 14px;font:inherit;font-size:12px;line-height:1.2;background:transparent;color:#f4f5e9;cursor:pointer}
+.pf-primary{background:#dfed86;color:#102d32;border-color:#dfed86;font-weight:700}.pf-button:hover,.pf-button:focus-visible{filter:brightness(1.12);outline:1px solid #dfed86;outline-offset:2px}.pf-button:disabled{opacity:.45;cursor:wait}
+.pf-message{font-size:13px;line-height:1.5;margin:20px 0;color:#bed8c6}.pf-message.pf-error{color:#ffb7c4}.pf-close{width:100%;margin-top:5px}
+@media(max-width:900px){.p-header .pf-online{font-size:9px;gap:5px}.pf-online button{padding:4px 5px}.p-header .wordmark{max-width:26vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}}
+@media(max-width:550px){.p-header .pf-online{font-size:8px;max-width:58vw;white-space:normal}.pf-online button{white-space:nowrap}.pf-login{padding:22px}.pf-login-header h1{font-size:25px}}

@@ -1,0 +1,183 @@
+/* Fotografias do clipe. O palco e a faixa de legendas mantêm suas posições. */
+
+.p-cue--gallery .p-gallery-stage {
+  position: absolute;
+  left: 100px;
+  top: 190px;
+  width: 1720px;
+  height: 615px;
+  isolation: isolate;
+  pointer-events: none;
+}
+
+.p-cue--gallery .p-gallery-layer {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  gap: 22px;
+  padding: 12px;
+  opacity: 1;
+}
+
+.p-cue--gallery .p-gallery-layout--hero {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  padding: 12px 40px;
+}
+
+.p-cue--gallery .p-gallery-layout--duet {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.p-cue--gallery .p-gallery-layout--triptych {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.p-cue--gallery .p-gallery-layout--triptych .p-gallery-frame--1 {
+  grid-row: 1 / span 2;
+}
+
+.p-cue--gallery .p-gallery-layout--triptych .p-gallery-frame--2 {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.p-cue--gallery .p-gallery-layout--triptych .p-gallery-frame--3 {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.p-cue--gallery .p-gallery-layout--grid4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.p-cue--gallery .p-gallery-layout--grid6 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.p-cue--gallery .p-gallery-frame {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 5px solid #f0ecd8;
+  border-radius: 2px;
+  background: #0a2028;
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.28),
+    0 0 0 1px rgba(255, 255, 255, 0.12);
+  transform-origin: center;
+}
+
+.p-cue--gallery .p-gallery-media {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: #0a2028;
+}
+
+.p-cue--gallery .p-gallery-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgba(4, 12, 20, 0.2);
+  pointer-events: none;
+}
+
+.p-cue--gallery .p-gallery-photo,
+.p-cue--gallery .p-gallery-blur {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+/* Apenas a cópia de fundo é desfocada; a fotografia principal fica íntegra. */
+.p-cue--gallery .p-gallery-blur {
+  z-index: 0;
+  object-fit: cover;
+  object-position: center;
+  transform: scale(1.1);
+  filter: blur(22px) brightness(0.5) saturate(0.8);
+}
+
+.p-cue--gallery .p-gallery-photo {
+  z-index: 2;
+  object-fit: contain;
+  object-position: 50% 50%;
+  filter: none;
+}
+
+.p-cue--gallery .p-gallery-frame.has-caption .p-gallery-media {
+  bottom: 36px;
+}
+
+.p-cue--gallery .p-gallery-caption {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 8px;
+  margin: 0;
+  overflow: hidden;
+  color: #153b40;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.p-cue--gallery .p-gallery-frame.has-caption {
+  background: #f0ecd8;
+}
+
+.p-cue--gallery .p-gallery-layout--grid6 .p-gallery-caption {
+  font-size: 17px;
+}
+
+.p-cue--gallery .p-gallery-missing {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  color: #f2eedc;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(228, 239, 119, 0.08), transparent 65%),
+    #10252e;
+  text-align: center;
+}
+
+.p-cue--gallery .p-gallery-missing > span {
+  color: #e4ef77;
+  font-size: 54px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.p-cue--gallery .p-gallery-missing > b {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* O relógio é externo: sem animation/transition que continue durante pausa. */
+@media (prefers-reduced-motion: reduce) {
+  .p-cue--gallery .p-gallery-frame {
+    transform: none !important;
+  }
+}

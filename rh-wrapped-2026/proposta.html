@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#082a2f">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data:; script-src 'self' file:; style-src 'self' 'unsafe-inline' file:; img-src 'self' file: data: blob:; media-src 'self' file: blob:; connect-src 'self' https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-src https://rh-online-vale.firebaseapp.com; object-src 'none'; base-uri 'none'">
+  <title>Celebrar Quem Somos — Proposta em quatro atos</title>
+  <link rel="icon" href="assets/art/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="proposta.css">
+  <link rel="stylesheet" href="proposta-numeros.css">
+  <link rel="stylesheet" href="proposta-legendas.css">
+  <link rel="stylesheet" href="proposta-fotos.css">
+  <link rel="stylesheet" href="proposta-editor.css">
+  <link rel="stylesheet" href="proposta-firebase.css">
+  <script src="content/song.js" defer></script>
+  <script src="content/metrics.js" defer></script>
+  <script src="content/photos.js" defer></script>
+  <script src="js/proposal-gallery.js" defer></script>
+  <script src="content/proposal.js" defer></script>
+  <script src="js/proposal-flow.js" defer></script>
+  <script src="js/proposal-lyrics.js" defer></script>
+  <script src="content/published-project.js" defer></script>
+  <script src="js/proposal-workspace.js" defer></script>
+  <script src="vendor/firebase-sdk.js" defer></script>
+  <script src="content/firebase-config.js" defer></script>
+  <script src="js/proposal-firebase.js" defer></script>
+  <script src="js/proposal-editor.js" defer></script>
+  <script src="js/proposal.js" defer></script>
+</head>
+<body>
+  <main id="p-app" class="app p-app">
+    <header class="app-header p-header">
+      <div class="wordmark"><span class="brand-symbol">c<span>q</span>s</span><span>CELEBRAR QUEM SOMOS <span class="brand-year">2026</span></span></div>
+      <span class="p-header-note">PROPOSTA EM QUATRO ATOS</span>
+      <button id="p-edit" class="text-button" type="button" title="Editar apresentação — E">EDIÇÃO ✎</button>
+      <span class="offline"><i></i> PROTÓTIPO</span>
+    </header>
+
+    <div id="p-shell" class="screen-shell p-shell">
+      <div id="p-stage" class="stage p-stage">
+        <div class="stage-grid" aria-hidden="true"></div>
+        <div class="p-stage-rings" aria-hidden="true"></div>
+        <div class="p-stage-topline" aria-hidden="true"><span>CELEBRAR QUEM SOMOS <b>✳</b> 2026</span><span>AO VIVO, JUNTOS.</span></div>
+
+        <div id="p-scenes" class="p-scenes">
+          <section id="p-opening" class="p-scene p-opening is-active" aria-label="Ato 1 — Abertura">
+            <div class="p-opening-orbit" aria-hidden="true"></div>
+            <div class="p-opening-light p-opening-light-one" aria-hidden="true"></div>
+            <div class="p-opening-light p-opening-light-two" aria-hidden="true"></div>
+            <div class="p-opening-heading"><p class="p-eyebrow"><span>01 / ABERTURA</span><i></i> <span class="p-opening-tagline">O SHOW COMEÇA AQUI</span></p></div>
+            <div class="p-opening-words" aria-live="off">
+              <span class="p-opening-word" data-word="0">RH</span>
+            </div>
+            <div class="p-area-final"><span>RH MATRICIAL E PROJETOS</span><span>RH ONLINE</span></div>
+            <div class="p-year">2026<span>O NOSSO ANO EM CENA.</span></div>
+            <div class="p-record-deck" aria-hidden="true">
+              <div class="p-record-halo"></div>
+              <div class="vinyl p-opening-vinyl"><div class="vinyl-label"><span>CELEBRAR<br>QUEM SOMOS</span><b>2026</b></div></div>
+              <div class="p-tonearm"><div class="arm-pivot"></div><div class="arm-shaft"></div><div class="arm-head"></div></div>
+              <span class="p-deck-caption">LADO A <i>●</i> NOSSA HISTÓRIA</span>
+            </div>
+            <div class="p-opening-footer"><span>GENTE. ENCONTROS. ENTREGAS.</span><b>✳</b></div>
+          </section>
+
+          <section id="p-stars" class="p-scene p-stars" aria-label="Ato 2 — Nossas estrelas" hidden>
+            <div class="p-spotlight p-spotlight-a" aria-hidden="true"></div><div class="p-spotlight p-spotlight-b" aria-hidden="true"></div>
+            <span class="p-lineup-backdrop" aria-hidden="true">LINE-UP</span>
+            <div class="p-stars-header">
+              <p class="p-eyebrow"><span>02 / NOSSAS ESTRELAS</span><i></i> <span class="p-stars-tagline">QUEM FAZ ACONTECER</span></p>
+              <h1 id="p-team-title">RH Matricial<br>e Projetos</h1>
+              <p id="p-team-count">11 pessoas · 1 time</p>
+              <div class="p-stars-sticker" aria-hidden="true">NOSSO<br>GRANDE<br><strong>SHOW.</strong><span>✳</span></div>
+            </div>
+            <div id="p-people" class="p-people"></div>
+            <div class="p-stars-footer"><span>Todo grande espetáculo precisa de grandes artistas.</span><span>CELEBRAR QUEM SOMOS <b>↗</b></span></div>
+          </section>
+
+          <section id="p-clip" class="p-scene p-clip" aria-label="Ato 3 — O clipe do ano" hidden>
+            <div class="p-clip-orbit" aria-hidden="true"></div>
+            <div class="p-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="p-clip-heading"><span>03 / O CLIPE DO ANO</span><span id="p-clip-label">HITS · FEATS · BASTIDORES</span></div>
+            <div id="p-clip-content" class="p-clip-content"></div>
+            <div class="p-lyric-wrap"><span class="p-lyric-mark" aria-hidden="true">♫</span><p id="p-lyric" aria-live="off"></p></div>
+            <div class="p-clip-track"><span id="p-clip-progress"></span></div>
+          </section>
+
+          <section id="p-finale" class="p-scene p-finale" aria-label="Ato 4 — Encerramento" hidden>
+            <div class="p-finale-orbit" aria-hidden="true"></div>
+            <p class="p-eyebrow"><span>04 / ENCERRAMENTO</span><i></i> A GENTE É O ESPETÁCULO</p>
+            <div class="p-finale-copy"><p class="p-finale-proposal">FRASE PROPOSTA</p><h1 id="p-finale-message">Os números contam o que entregamos.<br><em>As pessoas contam por que tudo isso foi possível.</em></h1></div>
+            <div class="p-finale-art" aria-hidden="true"><div class="p-finale-sleeve"><span>CELEBRAR<br>QUEM SOMOS</span><b>2026</b><i>✳</i></div><div class="vinyl p-finale-vinyl"><div class="vinyl-label"><span>QUE VENHAM<br>OS PRÓXIMOS HITS.</span><b>2026</b></div></div></div>
+            <div class="p-finale-bottom"><span>CELEBRAR QUEM SOMOS — 2026</span><b>QUE VENHAM OS PRÓXIMOS HITS. ↗</b></div>
+          </section>
+        </div>
+
+        <div id="p-transition-disc" class="p-transition-disc" aria-hidden="true"><div></div></div>
+        <div id="p-curtain" class="p-curtain" aria-hidden="true" hidden><div class="p-curtain-left"></div><div class="p-curtain-right"></div><span>O NOSSO ANO.<br><b>NO VOLUME MÁXIMO.</b><i>✳</i></span></div>
+
+        <section id="p-intro" class="p-intro" aria-label="Iniciar proposta">
+          <div class="p-intro-orbit" aria-hidden="true"></div>
+          <div class="p-intro-copy">
+            <p class="p-eyebrow"><span>UM ANO. MUITAS HISTÓRIAS.</span></p>
+            <h1>Celebrar<br><em>quem</em><br>somos<span>↗</span></h1>
+            <p class="p-intro-description">Nossa história.<br>Em ritmo de grande show.</p>
+            <button id="p-start" class="start-button" type="button"><span>Entrar no show</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+            <p class="p-intro-audio">No terceiro ato: No Mesmo Ritmo · 2min06.</p>
+          </div>
+          <div class="p-intro-art" aria-hidden="true">
+            <div class="sleeve p-intro-sleeve"><span>RH MATRICIAL E PROJETOS<br>RH ONLINE</span><div class="sleeve-orbit"></div><b>CELEBRAR<br>QUEM SOMOS<br>— 2026</b></div>
+            <div class="vinyl p-intro-vinyl"><div class="vinyl-label"><span>CELEBRAR<br>QUEM SOMOS</span><b>2026</b></div></div>
+            <div class="p-intro-sticker">QUATRO ATOS.<br>UM GRANDE<strong>SHOW.</strong><span>✳</span></div>
+            <span class="p-intro-edition">EDIÇÃO 2026 <b>●</b> LADO A + LADO B</span>
+          </div>
+          <div class="p-intro-bottom"><span>01 ABERTURA <b>→</b> 02 ESTRELAS <b>→</b> 03 CLIPE <b>→</b> 04 ENCERRAMENTO</span><span>MANUAL <i>+</i> AUTOMÁTICO</span></div>
+          <div class="p-intro-disclaimer"><b>PROPOSTA NAVEGÁVEL</b><span>Música, letra, grandes números e 100 fotos recebidos. Nomes e retratos do time a completar.</span></div>
+        </section>
+        <span class="p-prototype-tag">PROPOSTA · CONTEÚDO EDITÁVEL</span>
+      </div>
+    </div>
+
+    <footer class="console p-console">
+      <nav class="p-chapters" aria-label="Atos da apresentação">
+        <button type="button" class="p-chapter" data-act="0"><span>01</span><b>ABERTURA</b><small>MANUAL</small></button>
+        <button type="button" class="p-chapter" data-act="1"><span>02</span><b>NOSSAS ESTRELAS</b><small>MANUAL</small></button>
+        <button type="button" class="p-chapter" data-act="2"><span>03</span><b>O CLIPE DO ANO</b><small>AUTOMÁTICO</small></button>
+        <button type="button" class="p-chapter" data-act="3"><span>04</span><b>ENCERRAMENTO</b><small>MANUAL</small></button>
+      </nav>
+      <div class="p-transport">
+        <div class="p-transport-group">
+          <button id="p-prev" class="icon-button" type="button" aria-label="Anterior" title="Anterior — seta para a esquerda">←</button>
+          <button id="p-play" class="icon-button primary" type="button" aria-label="Pausar ou retomar" title="Pausar ou retomar — espaço">Ⅱ</button>
+          <button id="p-next" class="icon-button" type="button" aria-label="Próximo" title="Próximo — seta para a direita">→</button>
+          <button id="p-restart" class="icon-button p-restart" type="button" aria-label="Reiniciar apresentação" title="Reiniciar — R">↺</button>
+          <span id="p-state" class="p-play-state">AGUARDANDO INÍCIO</span>
+          <span id="p-location" class="p-location">Ato 1 · Abertura</span>
+        </div>
+        <div class="p-clip-seek"><label for="p-seek" class="sr-only">Posição da música No Mesmo Ritmo</label><input id="p-seek" type="range" min="0" max="126" step="0.1" value="0" disabled><span id="p-clock">00:00 / 02:06</span></div>
+        <div class="p-transport-group p-transport-actions">
+          <button id="p-clipskip" class="text-button" type="button" hidden>Ir ao encerramento <span aria-hidden="true">↗</span></button>
+          <button id="p-mute" class="text-button" type="button" aria-label="Ativar ou silenciar áudio">ÁUDIO <span>ON</span></button>
+          <button id="p-fullscreen" class="text-button" type="button" title="Tela cheia — F">TELA CHEIA <span aria-hidden="true">⛶</span></button>
+        </div>
+      </div>
+      <div class="p-keyboard-hint"><span><b>← →</b> NAVEGAR</span><span><b>ESPAÇO</b> PAUSAR / RETOMAR</span><span><b>F</b> TELA CHEIA</span><span><b>R</b> REINICIAR</span><span class="p-console-note">Atos 1, 2 e 4: avanço manual · Ato 3: clipe automático</span></div>
+    </footer>
+    <div id="p-status" class="status" role="status" aria-live="polite"></div>
+  </main>
+</body>
+</html>

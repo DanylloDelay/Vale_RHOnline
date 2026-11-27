@@ -1,0 +1,281 @@
+/*
+ * Grandes números do clipe, no palco fixo de 1920 × 1080.
+ * Carregar após as folhas da proposta e de suas variações.
+ * A faixa de legendas é independente e permanece livre a partir de y837.
+ */
+
+.p-app #p-stage .p-metric-layout {
+  --metric-fg: var(--show-fg, var(--paper, #f2f2df));
+  --metric-muted: var(--show-muted, #c3ddd1);
+  --metric-accent: var(--show-accent, var(--acid, #e4ef77));
+  --metric-secondary: var(--show-secondary, #ffd5e7);
+  --metric-number-size: 260px;
+
+  position: absolute;
+  inset: 0 0 auto;
+  height: 800px;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--metric-fg);
+  pointer-events: none;
+}
+
+.p-app #p-stage .p-metric-kicker {
+  position: absolute;
+  left: 125px;
+  top: 195px;
+  z-index: 3;
+  max-width: 1580px;
+  margin: 0;
+  color: var(--metric-secondary);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 3px;
+}
+
+.p-app #p-stage .p-metric-title {
+  position: absolute;
+  left: 120px;
+  top: 238px;
+  z-index: 3;
+  width: 1130px;
+  max-width: 1130px;
+  margin: 0;
+  color: var(--metric-fg);
+  font-size: 68px;
+  font-weight: 900;
+  line-height: 0.99;
+  letter-spacing: -3.5px;
+  white-space: pre-line;
+  text-wrap: balance;
+}
+
+.p-app #p-stage .p-metric-main {
+  position: absolute;
+  left: 125px;
+  top: 390px;
+  z-index: 3;
+  width: 1080px;
+}
+
+/* Prefixo, valor e unidade são uma única frase, sem reticências ou corte. */
+.p-app #p-stage .p-metric-figure {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  width: 100%;
+  max-width: 100%;
+  color: var(--metric-accent);
+  white-space: nowrap;
+}
+
+.p-app #p-stage .p-metric-prefix {
+  flex: 0 0 auto;
+  max-width: 140px;
+  color: var(--metric-secondary);
+  font-size: 110px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: 1px;
+  white-space: normal;
+}
+
+.p-app #p-stage .p-metric-value {
+  flex: 0 1 auto;
+  display: block;
+  min-width: 0;
+  min-inline-size: var(--metric-value-width, auto);
+  color: var(--metric-accent);
+  font-size: var(--metric-number-size);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  line-height: 0.91;
+  letter-spacing: -15px;
+  white-space: nowrap;
+  overflow: visible;
+  text-shadow: 0 9px 32px rgba(0, 0, 0, 0.11);
+}
+
+.p-app #p-stage .p-metric-suffix {
+  flex: 0 0 auto;
+  color: var(--metric-accent);
+  font-size: 82px;
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -4px;
+  white-space: nowrap;
+}
+
+.p-app #p-stage .p-metric-prefix:empty,
+.p-app #p-stage .p-metric-suffix:empty {
+  display: none;
+}
+
+.p-app #p-stage .p-metric-label {
+  max-width: 1020px;
+  margin: 26px 0 0;
+  color: var(--metric-fg);
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.16;
+  letter-spacing: -0.65px;
+  text-wrap: balance;
+}
+
+/* Estatísticas em composição de cartaz: tipografia livre, sem painéis. */
+.p-app #p-stage .p-metric-secondary {
+  position: absolute;
+  left: 1325px;
+  top: 328px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 450px;
+}
+
+.p-app #p-stage .p-metric-secondary:empty {
+  display: none;
+}
+
+.p-app #p-stage .p-metric-stat {
+  min-width: 0;
+  min-height: 112px;
+}
+
+.p-app #p-stage .p-metric-stat-value {
+  display: block;
+  color: var(--metric-secondary);
+  font-size: 76px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  line-height: 0.9;
+  letter-spacing: -3.5px;
+  white-space: nowrap;
+}
+
+.p-app #p-stage .p-metric-stat-label {
+  display: block;
+  max-width: 450px;
+  margin-top: 8px;
+  color: var(--metric-fg);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.45px;
+  text-wrap: balance;
+}
+
+.p-app #p-stage .p-metric-note {
+  position: absolute;
+  left: 125px;
+  top: 750px;
+  z-index: 3;
+  max-width: 1080px;
+  margin: 0;
+  color: var(--metric-muted);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.2px;
+}
+
+.p-app #p-stage .p-metric-note:empty {
+  display: none;
+}
+
+.p-app #p-stage .p-metric-edition {
+  position: absolute;
+  right: 145px;
+  top: 778px;
+  z-index: 3;
+  color: var(--metric-muted);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 3px;
+}
+
+/* O disco reaparece como sulcos de luz por trás das estatísticas. */
+.p-app #p-stage .p-metric-orbit {
+  position: absolute;
+  left: 1115px;
+  top: 165px;
+  z-index: 0;
+  width: 620px;
+  height: 620px;
+  border: 2px solid color-mix(in srgb, var(--metric-accent) 20%, transparent);
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle,
+      transparent 0 23%,
+      color-mix(in srgb, var(--metric-secondary) 5%, transparent) 23.3% 23.8%,
+      transparent 24.1% 46%,
+      color-mix(in srgb, var(--metric-secondary) 7%, transparent) 46.3% 46.8%,
+      transparent 47.1%
+    );
+  box-shadow: inset 0 0 80px color-mix(in srgb, var(--metric-secondary) 4%, transparent);
+  transform: rotate(-12deg);
+}
+
+.p-app #p-stage .p-metric-orbit::before,
+.p-app #p-stage .p-metric-orbit::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+}
+
+.p-app #p-stage .p-metric-orbit::before {
+  inset: 43px;
+  border: 18px solid color-mix(in srgb, var(--metric-secondary) 6%, transparent);
+}
+
+.p-app #p-stage .p-metric-orbit::after {
+  inset: 105px;
+  border: 2px solid color-mix(in srgb, var(--metric-accent) 16%, transparent);
+}
+
+.p-app #p-stage .p-metric-layout--total {
+  --metric-number-size: 280px;
+}
+
+.p-app #p-stage .p-metric-layout--total .p-metric-secondary {
+  left: 1150px;
+  top: 400px;
+  width: 600px;
+  text-align: center;
+}
+
+.p-app #p-stage .p-metric-layout--total .p-metric-stat-value {
+  font-size: 144px;
+}
+
+.p-app #p-stage .p-metric-layout--total .p-metric-stat-label {
+  max-width: none;
+  font-size: 40px;
+}
+
+.p-app #p-stage .p-metric-layout--structure .p-metric-note {
+  font-size: 26px;
+  color: var(--metric-fg);
+}
+
+.p-app #p-stage .p-metric-layout--online .p-metric-orbit::before,
+.p-app #p-stage .p-metric-layout--learning .p-metric-orbit::before {
+  border-color: color-mix(in srgb, var(--metric-accent) 9%, transparent);
+}
+
+.p-app #p-stage .p-metric-layout--service .p-metric-orbit::after {
+  border-color: color-mix(in srgb, var(--metric-secondary) 24%, transparent);
+}
+
+/*
+ * Não há media query de composição: o palco inteiro é escalado pelo player.
+ * Em 640px de largura, o hero mantém cerca de 87–93px e o rótulo 11px;
+ * as posições continuam proporcionais e a faixa de legendas não é invadida.
+ * Nenhuma animação paralela concorre com o relógio da música.
+ */

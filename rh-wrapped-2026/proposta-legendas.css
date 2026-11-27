@@ -1,0 +1,149 @@
+/*
+ * Legendas do clipe: carregar depois de proposta.css e proposta-cores.css.
+ * A faixa reserva duas linhas e mantém a posição do texto durante o canto.
+ * O conteúdo, as frases e o relógio das palavras são fornecidos pelo JS.
+ */
+
+.p-app #p-stage .p-lyric-wrap {
+  bottom: 93px;
+  height: 150px;
+  min-height: 150px;
+  max-height: 150px;
+  padding: 20px 30px;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 32px;
+  gap: 22px;
+  align-items: center;
+  background: linear-gradient(
+    105deg,
+    rgba(5, 15, 23, 0.96),
+    rgba(9, 21, 32, 0.94)
+  );
+  border: 1px solid rgba(255, 245, 213, 0.24);
+  border-radius: 7px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+}
+
+.p-app #p-stage #p-lyric {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  max-width: none;
+  height: auto;
+  min-height: 0;
+  max-height: calc(2.2em + 8px);
+  margin: 0;
+  padding: 4px 0;
+  color: #fff8eb;
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.5px;
+  text-align: center;
+  text-transform: none;
+  text-wrap: balance;
+  overflow-wrap: normal;
+  word-break: normal;
+  white-space: normal;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.p-app #p-stage .p-lyric-mark {
+  flex: 0 0 32px;
+  align-self: center;
+  color: #fff0a3;
+  font-size: 34px;
+  line-height: 1;
+  opacity: 0.68;
+}
+
+/* O realce temporal não muda peso, largura, escala ou quebra de linha. */
+.p-app #p-stage #p-lyric .lyric-word {
+  position: relative;
+  top: 0;
+  display: inline;
+  color: #fff8eb;
+  font: inherit;
+  opacity: 0.88;
+  transition:
+    color 180ms ease-out,
+    opacity 180ms ease-out,
+    top 180ms ease-out,
+    text-shadow 180ms ease-out;
+}
+
+.p-app #p-stage #p-lyric .lyric-word.is-past {
+  color: #ece6dc;
+  opacity: 0.94;
+}
+
+.p-app #p-stage #p-lyric .lyric-word.is-highlight {
+  color: #fff0a3;
+  opacity: 1;
+}
+
+.p-app #p-stage #p-lyric .lyric-word.is-singing {
+  top: -4px;
+  color: #fff3b5;
+  opacity: 1;
+  text-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.3),
+    0 0 16px rgba(255, 235, 151, 0.22);
+}
+
+.p-app #p-stage #p-lyric .lyric-word.is-highlight.is-singing {
+  color: #fff09a;
+}
+
+/* Um trecho instrumental conserva a área e mostra somente a nota musical. */
+.p-app #p-stage .p-lyric-wrap.is-instrumental,
+.p-app #p-stage .p-lyric-wrap:has(#p-lyric.is-instrumental) {
+  border-color: rgba(255, 248, 235, 0.16);
+}
+
+.p-app #p-stage .p-lyric-wrap.is-instrumental #p-lyric,
+.p-app #p-stage #p-lyric.is-instrumental {
+  visibility: hidden;
+}
+
+.p-app #p-stage .p-lyric-wrap.is-instrumental .p-lyric-mark,
+.p-app #p-stage .p-lyric-wrap:has(#p-lyric.is-instrumental) .p-lyric-mark {
+  color: #fff8eb;
+  font-size: 0;
+  opacity: 0.45;
+}
+
+.p-app #p-stage .p-lyric-wrap.is-instrumental .p-lyric-mark::after,
+.p-app #p-stage .p-lyric-wrap:has(#p-lyric.is-instrumental) .p-lyric-mark::after {
+  content: "♪";
+  font-size: 32px;
+  line-height: 1;
+}
+
+.p-app #p-stage .lyric-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p-app #p-stage #p-lyric .lyric-word {
+    transition: none;
+  }
+
+  .p-app #p-stage #p-lyric .lyric-word.is-singing {
+    top: 0;
+  }
+}
