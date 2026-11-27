@@ -174,7 +174,9 @@
   async function adopt(value) {
     const checked = envelope(value); await prepareMedia(checked.content);
     content = clone(checked.content); revision = checked.revision; updatedAt = checked.updatedAt || null;
-    root.PROPOSAL_CONTENT = clone(content); pending = null; connected = true;
+    root.PROPOSAL_CONTENT = clone(content);
+    pending = Number.isSafeInteger(pending) && pending > checked.revision ? pending : null;
+    connected = true;
     await cache(content); paint(); return clone(content);
   }
   async function readCurrent() { return snapshotValue(await deadline(SDK.get(readRef('current')))); }
