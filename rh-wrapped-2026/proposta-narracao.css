@@ -15,7 +15,7 @@
   box-sizing: border-box;
   width: var(--narrator-width, 540px);
   max-width: calc(100% - 140px);
-  min-height: 212px;
+  min-height: 196px;
   height: auto;
   padding: 22px 26px 24px 34px;
   border: 1px solid #fff6e82b;

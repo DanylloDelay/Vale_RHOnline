@@ -304,9 +304,10 @@
     const layout = ['total', 'structure', 'online', 'service', 'learning'].includes(cue.layout) ? cue.layout : 'total';
     const hero = cue.hero;
     const online = cue.id?.startsWith('online-');
-    const rating = online && /^csat(?:\s*20\d{2})?$/.test(metricCopyKey(hero.display)) && Number.isFinite(hero.value) && hero.value >= 0 && hero.value <= 5 && /^\/\s*5$/.test(String(hero.prefix || '').trim());
+    const rating = online && /^csat(?:\s*20\d{2})?$/.test(metricCopyKey(hero.display)) && Number.isFinite(hero.value);
+    const leadingUnit = /^(?:%|\/\s*\d+(?:[.,]\d+)?)$/.test(String(hero.prefix || '').trim()) ? String(hero.prefix).trim() : '';
     const richOnline = online && (rating || (cue.secondary || []).some(item => item.value == null && /[a-z\u00c0-\u024f]/i.test(String(item.display || ''))));
-    const shownHero = rating ? { ...hero, display: String(hero.value).replace('.', ','), prefix: '', suffix: '/5' } : hero;
+    const shownHero = rating ? { ...hero, display: String(hero.value).replace('.', ','), prefix: leadingUnit ? '' : hero.prefix, suffix: leadingUnit || hero.suffix } : hero;
     const area = ({
       'structure-total': 'RH Matricial e Projetos',
       pmf: 'Projetos Minério de Ferro',
@@ -326,7 +327,7 @@
       <div class="p-metric-secondary">${(cue.secondary || []).map(item => {
         const label = item.shortLabel || item.label, value = String(item.display || '');
         const kind = /^#/.test(value) ? 'tag' : item.value == null && /^\d{1,2}h(?:\s|$)/i.test(value) ? 'time' : item.value == null && /[a-z\u00c0-\u024f]/i.test(value) ? 'text' : 'number';
-        const placeholder = rating && kind === 'tag' && /^x$/i.test(String(label || '').trim());
+        const placeholder = rating && ['tag', 'text'].includes(kind) && /^x$/i.test(String(label || '').trim());
         return `<div class="p-metric-stat" data-metric-value="${kind}"><strong class="p-metric-stat-value">${esc(metricText(item))}</strong>${placeholder ? '' : `<span class="p-metric-stat-label">${esc(label)}</span>`}</div>`;
       }).join('')}</div>
       <p class="p-metric-note">${esc(cue.note || '')}</p>
