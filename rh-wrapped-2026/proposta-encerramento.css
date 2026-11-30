@@ -1,4 +1,8 @@
 /* Passagem do clipe para o encerramento. O relógio JS controla cada quadro. */
+.p-app #p-stage .p-finale > .p-eyebrow[hidden],
+.p-app #p-stage .p-finale-proposal[hidden] {
+  display: none !important;
+}
 #p-act-handoff {
   position:absolute;
   inset:0;

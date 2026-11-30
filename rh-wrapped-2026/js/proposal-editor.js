@@ -20,7 +20,7 @@
     starsTitle: ['Texto do adesivo', 'NOSSO\nGRANDE\nSHOW.'],
     starsQuote: ['Frase sobre o time', 'Todo grande espetáculo precisa de grandes artistas.'],
     starsFooter: ['Assinatura do time', 'CELEBRAR QUEM SOMOS'],
-    finaleCredit: ['Assinatura final', 'CELEBRAR QUEM SOMOS — 2026']
+    finaleCredit: ['Assinatura final', 'RH Matriciais, Projetos & RH Online 2026']
   };
   const TABS = [['general', 'Projeto'], ['opening', '01 · Abertura'], ['people', '02 · Nossas estrelas'], ['clip', '03 · Cenas do clipe'], ['photos', 'Biblioteca de fotos'], ['audio', 'Música e letra'], ['finale', '04 · Encerramento'], ['colors', 'Paletas'], ['advanced', 'JSON avançado']];
   let options, dialog, panel, navigation, status, dirtyLabel, saveButton, previouslyFocused;
