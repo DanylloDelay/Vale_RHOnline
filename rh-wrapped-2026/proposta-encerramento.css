@@ -50,7 +50,7 @@
   box-shadow:0 0 0 37px #e4ef770a,0 0 0 79px #e4ef7711,0 0 0 120px #e4ef7709;
 }
 #p-act-handoff .p-handoff-left::after {
-  content:"LADO A / NOSSA HISTÓRIA";
+  content:"";
   position:absolute;
   left:80px;
   top:101px;

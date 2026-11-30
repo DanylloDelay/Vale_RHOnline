@@ -15,6 +15,9 @@
   const adminMode = Object.values(adminLogin).every(Boolean);
   const namespace = String(CONFIG.databasePath || 'rhWrapped2026');
   const FILE = /^assets\/firebase\/(m\d{3}|a[01])\.(webp|jpg|png|gif|mp3|wav|m4a|ogg|webm|flac|aac)$/i;
+  // Somente arquivos imutáveis conferidos e espelhados pelo publicador podem usar o caminho estático.
+  const publishedAssets = new Set(Array.isArray(root.PROPOSAL_PUBLISHED?.firebaseAssets)
+    ? root.PROPOSAL_PUBLISHED.firebaseAssets.filter(value => typeof value === 'string' && FILE.test(value)) : []);
   const UPLOAD = /^upload:[a-z0-9-]{1,90}$/i;
   const MAX_IMAGE = 300 * 1024, MAX_AUDIO = 5 * 1024 * 1024, MAX_JSON = 2 * 1024 * 1024;
   const TYPES = new Set(['image/webp', 'image/jpeg', 'image/png', 'image/gif', 'audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/mp4', 'audio/ogg', 'audio/webm', 'audio/flac', 'audio/aac']);
@@ -158,7 +161,7 @@
     try { return await loading; } finally { mediaRequests.delete(value); }
   }
   async function prepareMedia(project) {
-    const pendingMedia = [...walk(project, value => /^assets\/firebase\//i.test(value))];
+    const pendingMedia = [...walk(project, value => /^assets\/firebase\//i.test(value) && !publishedAssets.has(value))];
     // Três leituras por vez; nunca escutar/listar a coleção de mídias.
     for (let i = 0; i < pendingMedia.length; i += 3) await Promise.all(pendingMedia.slice(i, i + 3).map(loadMedia));
   }
@@ -481,7 +484,10 @@
     save: project => serial(() => saveShared(project)), reset: () => serial(() => saveShared(local.getDefaults())),
     addMedia, removeMedia: async () => false, exportProject,
     importProject: file => serial(() => importProject(file)),
-    resolveMedia(value) { return typeof value === 'string' && FILE.test(value) ? urls.get(value) || '' : local.resolveMedia(value); },
+    resolveMedia(value) {
+      if (typeof value === 'string' && /^assets\/firebase\//i.test(value)) return FILE.test(value) ? urls.get(value) || (publishedAssets.has(value) ? value : '') : '';
+      return local.resolveMedia(value);
+    },
     getMediaInfo(value) { const item = assets.get(value); return item ? { token: value, name: item.name, type: item.type, size: item.size } : local.getMediaInfo(value); },
     getStorageInfo() { const quota = counts(); return { mode: connected && transportConnected ? 'firebase' : 'offline', persistent: connected, authPersistence: authMemory ? 'memory' : 'session', authenticated: Boolean(user), canEdit: canEdit(), revision, pendingRevision: pending, updatedAt, mediaCount: quota.images + quota.audio, imageSlotsRemaining: 100 - quota.images, audioSlotsRemaining: 2 - quota.audio, message: storageMessage() }; },
     refresh: () => latest(true), openLogin

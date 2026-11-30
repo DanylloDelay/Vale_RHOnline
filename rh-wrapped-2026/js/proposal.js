@@ -211,9 +211,7 @@
 
   function buildPeople(page) {
     const plan = C.manualPages[page], team = C.teams.find(item => item.id === plan.teamId);
-    const teamPages = C.manualPages.filter(item => item.teamId === plan.teamId);
     $('p-team-title').textContent = team.title;
-    $('p-team-count').textContent = `${team.count} pessoas · ${teamPages.indexOf(plan) + 1} / ${teamPages.length}`;
     $('p-people').innerHTML = plan.peopleIds.map((id, index) => {
       const person = C.people.find(item => item.id === id), image = localMedia(person.image);
       const note = person.note || (image ? team.title : `Retrato a completar · ${String(person.slot).padStart(2, '0')} / ${C.people.length}`);
@@ -239,7 +237,14 @@
   function metricMarkup(cue) {
     const layout = ['total', 'structure', 'online', 'service', 'learning'].includes(cue.layout) ? cue.layout : 'total';
     const hero = cue.hero;
+    const area = ({
+      'structure-total': 'RH Matricial e Projetos',
+      pmf: 'Projetos Minério de Ferro',
+      engineering: 'Engenharia',
+      'operational-services': 'Serviços Operacionais e Segurança Empresarial'
+    })[cue.id] || (cue.id?.startsWith('online-') ? 'RH Online' : '');
     return `<article class="p-metric-layout p-metric-layout--${layout}">
+      ${area ? `<p class="p-metric-area">${esc(area)}</p>` : ''}
       <p class="p-metric-kicker">${esc(cue.kicker)}</p>
       <h2 class="p-metric-title">${lines(cue.title)}</h2>
       <div class="p-metric-main"><div class="p-metric-figure" aria-label="${esc(metricText(hero))}"><span class="p-metric-prefix">${esc(hero.prefix || '')}</span><strong class="p-metric-value">${esc(hero.display ?? Number(hero.value).toLocaleString('pt-BR'))}</strong><span class="p-metric-suffix">${esc(hero.suffix || '')}</span></div><p class="p-metric-label">${esc(hero.shortLabel || hero.label)}</p></div>
@@ -255,7 +260,6 @@
     if (cue.kind === 'gallery') {
       $('p-clip-content').className = 'p-clip-content p-cue--gallery';
       gallery?.render(cue, flow.state.time);
-      $('p-clip-label').textContent = `${String(index + 1).padStart(2, '0')} / ${String(C.clip.cues.length).padStart(2, '0')} · ${cue.title || cue.kicker || 'NOSSOS REGISTROS'}`;
       return;
     }
     gallery?.clear();
@@ -274,7 +278,6 @@
       const fallback = document.createElement('div'); fallback.className = 'p-photo-abstract';
       fallback.innerHTML = '<span aria-hidden="true">✳</span><b>Foto indisponível</b>'; image.after(fallback);
     }, { once: true }));
-    $('p-clip-label').textContent = `${String(index + 1).padStart(2, '0')} / ${String(C.clip.cues.length).padStart(2, '0')} · ${cue.section || (['curtain', 'numbers', 'projects', 'feats'].includes(cue.kind) ? 'ENTREGAS & PARCERIAS' : 'PESSOAS & MEMÓRIAS')}`;
   }
 
   function animateOpening(time) {
@@ -351,7 +354,6 @@
       }
     }
     renderLyrics(time);
-    $('p-clip-progress').style.width = `${time / C.clip.duration * 100}%`;
     const curtainProgress = smooth(time / 0.65);
     $('p-curtain').hidden = time >= 0.7;
     transform($('p-curtain').querySelector('.p-curtain-left'), `translateX(${-curtainProgress * 104}%)`);
@@ -478,7 +480,7 @@
     $('p-next').textContent = s.act === 1 && s.page === C.manualPages.length - 1 ? '▶ Iniciar clipe' : s.act === 2 ? 'Próximo trecho →' : 'Avançar →';
     $('p-next').setAttribute('aria-label', s.act === 1 && s.page === C.manualPages.length - 1 ? 'Iniciar clipe' : s.act === 2 ? 'Próximo trecho' : 'Avançar');
     $('p-state').textContent = !s.started ? 'PRONTO PARA COMEÇAR' : s.act === 2 ? (startingAudio ? 'PREPARANDO ÁUDIO' : s.playing ? 'CLIPE · AUTOMÁTICO' : 'CLIPE · PAUSADO') : motionPaused ? 'ANIMAÇÃO PAUSADA' : 'MANUAL · AVANCE QUANDO QUISER';
-    $('p-location').textContent = !s.started ? 'Quatro atos. Um grande show.' : `${String(s.act + 1).padStart(2, '0')} / ${C.acts[s.act].title}${s.act === 1 ? ` · tela ${s.page + 1} de ${C.manualPages.length}` : s.act === 3 ? ` · ${s.page + 1} de ${C.finale.pages.length}` : ''}`;
+    $('p-location').textContent = !s.started ? 'Nosso show.' : `${String(s.act + 1).padStart(2, '0')} / ${C.acts[s.act].title}${s.act === 1 ? ` · tela ${s.page + 1} de ${C.manualPages.length}` : s.act === 3 ? ` · ${s.page + 1} de ${C.finale.pages.length}` : ''}`;
     $('p-clock').textContent = `${timecode(s.time)} / ${timecode(C.clip.duration)}`;
     $('p-clock').hidden = s.act !== 2;
     $('p-seek').disabled = s.act !== 2; $('p-seek').max = C.clip.duration;
@@ -550,8 +552,16 @@
     const year = document.querySelector?.('.p-year');
     if (year) year.innerHTML = `${C.year}<span>${esc(copy.openingYearCaption || 'O NOSSO ANO EM CENA.')}</span>`;
     document.querySelectorAll('.vinyl-label b,.p-finale-sleeve>b').forEach(element => { element.textContent = String(C.year); });
-    const audioNote = document.querySelector?.('.p-intro-audio');
-    if (audioNote) audioNote.textContent = `No terceiro ato: ${C.clip.songTitle || 'Música'} · ${timecode(C.clip.duration)}.`;
+    const finaleLabel = document.querySelector?.('.p-finale-vinyl .vinyl-label span');
+    const finaleYear = document.querySelector?.('.p-finale-vinyl .vinyl-label b');
+    if (finaleLabel) finaleLabel.textContent = '#HITS';
+    if (finaleYear) finaleYear.textContent = '2026';
+    for (const id of ['p-team-count', 'p-clip-label', 'p-clip-progress']) {
+      const element = $(id); if (element) { element.textContent = ''; element.hidden = true; }
+    }
+    for (const selector of ['.p-stars-meta', '.p-clip-track']) {
+      const element = document.querySelector?.(selector); if (element) element.hidden = true;
+    }
     $('p-seek').setAttribute('aria-label', `Posição da música ${C.clip.songTitle || ''}`.trim());
     document.querySelectorAll('button[data-act]').forEach((button, index) => {
       const label = button.querySelector('b'); if (label) label.textContent = C.acts[index].title.toUpperCase();
@@ -578,10 +588,13 @@
   $('p-clipskip')?.addEventListener('click', () => action(() => flow.finishClip()));
   document.querySelectorAll('button[data-act]').forEach(button => button.addEventListener('click', () => action(() => flow.goAct(Number(button.dataset.act)))));
   $('p-app').addEventListener('pointermove', showControls, { passive: true });
+  $('p-app').addEventListener('pointerdown', showControls, { passive: true });
   $('p-app').addEventListener('focusin', showControls);
   document.addEventListener('keydown', event => {
     if (window.ProposalEditor?.isOpen?.()) return;
-    if (event.altKey || event.ctrlKey || event.metaKey || event.target.matches('input,textarea,select,[contenteditable]')) return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    showControls();
+    if (event.target.matches('input,textarea,select,[contenteditable]')) return;
     if (event.code === 'Space') { if (event.target.matches('button,a')) return; event.preventDefault(); toggle(); }
     else if (event.key === 'ArrowRight') { event.preventDefault(); action(() => flow.next()); }
     else if (event.key === 'ArrowLeft') { event.preventDefault(); action(() => flow.previous()); }
@@ -599,7 +612,7 @@
       render(performance.now());
     }
   });
-  document.addEventListener('fullscreenchange', resize); window.addEventListener('resize', resize);
+  document.addEventListener('fullscreenchange', () => { resize(); showControls(); }); window.addEventListener('resize', resize);
 
   // Diagnóstico público da própria proposta; não contém dados internos.
   window.RHProposal = {
