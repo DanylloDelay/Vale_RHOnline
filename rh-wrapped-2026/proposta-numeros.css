@@ -9,7 +9,7 @@
   --metric-muted: var(--show-muted, #c3ddd1);
   --metric-accent: var(--show-accent, var(--acid, #e4ef77));
   --metric-secondary: var(--show-secondary, #ffd5e7);
-  --metric-number-size: 252px;
+  --metric-number-size: 282px;
 
   position: absolute;
   inset: 0 0 auto;
@@ -24,12 +24,12 @@
 .p-app #p-stage .p-metric-area {
   position: absolute;
   left: 125px;
-  top: 178px;
+  top: 122px;
   z-index: 4;
   display: flex;
   align-items: center;
   width: 1670px;
-  height: 136px;
+  height: 118px;
   margin: 0;
   padding: 12px 118px 12px 32px;
   border: 1px solid color-mix(in srgb, var(--metric-accent) 30%, transparent);
@@ -65,7 +65,7 @@
 .p-app #p-stage .p-metric-kicker {
   position: absolute;
   left: 125px;
-  top: 329px;
+  top: 258px;
   z-index: 3;
   max-width: 1580px;
   margin: 0;
@@ -79,7 +79,7 @@
 .p-app #p-stage .p-metric-title {
   position: absolute;
   left: 125px;
-  top: 361px;
+  top: 291px;
   z-index: 3;
   width: 1100px;
   max-width: 1100px;
@@ -96,7 +96,7 @@
 .p-app #p-stage .p-metric-main {
   position: absolute;
   left: 125px;
-  top: 458px;
+  top: 398px;
   z-index: 3;
   width: 1050px;
   transform-origin: left top;
@@ -106,11 +106,12 @@
 .p-app #p-stage .p-metric-figure {
   display: flex;
   align-items: baseline;
-  gap: 12px;
+  gap: 28px;
   width: 100%;
   max-width: 100%;
   color: var(--metric-accent);
   white-space: nowrap;
+  transform-origin: left center;
 }
 
 .p-app #p-stage .p-metric-prefix {
@@ -171,7 +172,7 @@
 .p-app #p-stage .p-metric-secondary {
   position: absolute;
   left: 1260px;
-  top: 446px;
+  top: 390px;
   z-index: 3;
   display: flex;
   flex-direction: column;
@@ -209,6 +210,7 @@
   line-height: 0.9;
   letter-spacing: -3.5px;
   white-space: nowrap;
+  transform-origin: left center;
 }
 
 .p-app #p-stage .p-metric-stat-label {
@@ -226,7 +228,7 @@
 .p-app #p-stage .p-metric-note {
   position: absolute;
   left: 125px;
-  top: 766px;
+  top: 748px;
   z-index: 3;
   max-width: 1100px;
   margin: 0;
@@ -241,23 +243,11 @@
   display: none;
 }
 
-.p-app #p-stage .p-metric-edition {
-  position: absolute;
-  right: 145px;
-  top: 775px;
-  z-index: 3;
-  color: var(--metric-muted);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: 3px;
-}
-
 /* O disco reaparece como sulcos de luz por trás das estatísticas. */
 .p-app #p-stage .p-metric-orbit {
   position: absolute;
   left: 1190px;
-  top: 350px;
+  top: 294px;
   z-index: 0;
   width: 430px;
   height: 430px;
@@ -294,12 +284,12 @@
 }
 
 .p-app #p-stage .p-metric-layout--total {
-  --metric-number-size: 268px;
+  --metric-number-size: 292px;
 }
 
 .p-app #p-stage .p-metric-layout--total .p-metric-secondary {
   left: 1260px;
-  top: 571px;
+  top: 505px;
   width: 535px;
   text-align: left;
 }
@@ -329,7 +319,7 @@
 }
 
 .p-app #p-stage .p-metric-layout--service .p-metric-secondary {
-  top: 622px;
+  top: 548px;
 }
 
 .p-app #p-stage .p-metric-layout--service .p-metric-stat-value {
@@ -343,11 +333,27 @@
 }
 
 .p-app #p-stage .p-metric-layout--learning {
-  --metric-number-size: 276px;
+  --metric-number-size: 300px;
 }
 
 .p-app #p-stage .p-metric-layout--learning .p-metric-main {
-  top: 444px;
+  top: 384px;
+}
+
+.p-app #p-stage .p-metric-layout[data-metric-copy="compact"] .p-metric-main {
+  top: 315px;
+}
+
+.p-app #p-stage .p-metric-layout[data-metric-copy="compact"] .p-metric-secondary {
+  top: 340px;
+}
+
+.p-app #p-stage .p-metric-layout[data-metric-copy="title"] .p-metric-title {
+  top: 270px;
+}
+
+.p-app #p-stage .p-clip-heading[hidden] {
+  display: none !important;
 }
 
 .p-app #p-stage .p-metric-layout--online .p-metric-orbit::before,

@@ -4,6 +4,12 @@
   align-items: flex-start;
   mix-blend-mode: screen;
 }
+.p-app #p-stage .p-stage-context[hidden] {
+  display: none !important;
+}
+.p-app #p-stage .p-stage-brand {
+  margin-left: auto;
+}
 .p-app #p-stage .p-stage-brand,
 .p-app #p-stage .p-intro-brand {
   display: flex;

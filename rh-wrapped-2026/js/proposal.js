@@ -298,6 +298,8 @@
     return `${item.prefix || ''}${item.prefix && item.prefix !== '+' ? ' ' : ''}${value}${item.suffix ? (item.suffix === '%' ? '' : ' ') + item.suffix : ''}`;
   }
 
+  const metricCopyKey = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
   function metricMarkup(cue) {
     const layout = ['total', 'structure', 'online', 'service', 'learning'].includes(cue.layout) ? cue.layout : 'total';
     const hero = cue.hero;
@@ -307,20 +309,26 @@
       engineering: 'Engenharia',
       'operational-services': 'Serviços Operacionais e Segurança Empresarial'
     })[cue.id] || (cue.id?.startsWith('online-') ? 'RH Online' : '');
-    return `<article class="p-metric-layout p-metric-layout--${layout}">
+    const areaNames = new Set([metricCopyKey(area), ...(cue.id === 'pmf' ? ['projetos'] : [])].filter(Boolean));
+    const repeatedArea = value => areaNames.has(metricCopyKey(value));
+    const kicker = repeatedArea(cue.kicker) || cue.id?.startsWith('online-') && metricCopyKey(cue.kicker) === 'rh online em conexao' ? '' : cue.kicker;
+    const title = repeatedArea(cue.title) ? '' : cue.title;
+    const copyMode = !kicker && !title ? 'compact' : !kicker ? 'title' : 'full';
+    return `<article class="p-metric-layout p-metric-layout--${layout}" data-metric-copy="${copyMode}">
       ${area ? `<p class="p-metric-area">${esc(area)}</p>` : ''}
-      <p class="p-metric-kicker">${esc(cue.kicker)}</p>
-      <h2 class="p-metric-title">${lines(cue.title)}</h2>
+      ${kicker ? `<p class="p-metric-kicker">${esc(kicker)}</p>` : ''}
+      ${title ? `<h2 class="p-metric-title">${lines(title)}</h2>` : ''}
       <div class="p-metric-main"><div class="p-metric-figure" aria-label="${esc(metricText(hero))}"><span class="p-metric-prefix">${esc(hero.prefix || '')}</span><strong class="p-metric-value">${esc(hero.display ?? Number(hero.value).toLocaleString('pt-BR'))}</strong><span class="p-metric-suffix">${esc(hero.suffix || '')}</span></div><p class="p-metric-label">${esc(hero.shortLabel || hero.label)}</p></div>
       <div class="p-metric-secondary">${(cue.secondary || []).map(item => `<div class="p-metric-stat"><strong class="p-metric-stat-value">${esc(metricText(item))}</strong><span class="p-metric-stat-label">${esc(item.shortLabel || item.label)}</span></div>`).join('')}</div>
       <p class="p-metric-note">${esc(cue.note || '')}</p>
-      <div class="p-metric-orbit" aria-hidden="true"></div><span class="p-metric-edition" aria-hidden="true">CELEBRAR QUEM SOMOS · ${C.year}</span>
+      <div class="p-metric-orbit" aria-hidden="true"></div>
     </article>`;
   }
 
   function buildCue(index) {
     cueIndex = index;
     const cue = C.clip.cues[index];
+    const heading = document.querySelector?.('.p-clip-heading'); if (heading) heading.hidden = cue.kind === 'metric';
     if (cue.kind === 'gallery') {
       $('p-clip-content').className = 'p-clip-content p-cue--gallery';
       gallery?.render(cue, flow.state.time);
@@ -380,12 +388,16 @@
     transform(layout, `translateY(${(1 - intro) * 55 - exit * 32}px)`);
     const main = stage.querySelector('.p-metric-main');
     const punch = reduced ? 1 : ease((time - 0.12) / 0.75);
-    transform(main, `translateY(${(1 - punch) * 55}px) scale(${0.9 + punch * 0.1})`);
+    transform(main, `translateY(${(1 - punch) * 55}px)`);
     opacity(main, punch);
+    const pulse = reduced ? 0 : Math.sin(Math.PI * clamp((time - 0.8) / 1.8)) * 0.025;
+    transform(stage.querySelector('.p-metric-figure'), `scale(${(1 + pulse).toFixed(5)})`);
     stage.querySelectorAll('.p-metric-stat').forEach((item, index) => {
       const reveal = reduced ? 1 : ease((time - 0.25 - index * 0.15) / 0.65);
       opacity(item, reveal);
       transform(item, `translateX(${(1 - reveal) * 55}px)`);
+      const pulse = reduced ? 0 : Math.sin(Math.PI * clamp((time - 1 - index * 0.12) / 1.65)) * 0.015;
+      transform(item.querySelector('.p-metric-stat-value'), `scale(${(1 + pulse).toFixed(5)})`);
     });
     transform(stage.querySelector('.p-metric-orbit'), `rotate(${reduced ? 12 : time * 14}deg)`);
   }
