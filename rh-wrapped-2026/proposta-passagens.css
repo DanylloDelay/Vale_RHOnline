@@ -1,0 +1,15 @@
+/* Passagens do show: animação dirigida exclusivamente pelo transporte JavaScript. */
+.p-clip-handoff,.p-show-outro{position:absolute;inset:0;z-index:56;overflow:hidden;pointer-events:none;isolation:isolate}
+.p-clip-handoff[hidden],.p-show-outro[hidden]{display:none!important}
+.p-clip-handoff{z-index:46}
+.p-clip-handoff-left,.p-clip-handoff-right,.p-outro-left,.p-outro-right{position:absolute;top:0;bottom:0;width:50.5%;background:repeating-linear-gradient(90deg,#291237 0,#4d2356 32px,#32133f 65px);box-shadow:0 0 70px #0009;z-index:4}
+.p-clip-handoff-left,.p-outro-left{left:0;transform:translateX(-105%)}.p-clip-handoff-right,.p-outro-right{right:0;transform:translateX(105%)}
+.p-clip-handoff-record{position:absolute;left:1510px;top:530px;width:580px;height:580px;z-index:6;box-shadow:0 30px 90px #0007}
+.p-clip-handoff-record .vinyl-label{background:var(--pink)}.p-clip-handoff-record .vinyl-label span{font-size:32px}.p-clip-handoff-record .vinyl-label b{font-size:52px}
+.p-clip-handoff-copy{position:absolute;left:130px;top:330px;width:1090px;z-index:7;color:var(--paper);opacity:0}
+.p-clip-handoff-copy>span{font-size:24px;font-weight:700;letter-spacing:5px;color:var(--acid)}.p-clip-handoff-copy>strong{display:block;font-size:150px;line-height:.9;letter-spacing:-7px;margin:32px 0;color:var(--acid)}.p-clip-handoff-copy>p{font-size:40px;letter-spacing:4px;font-weight:700;margin:0}
+.p-outro-background{position:absolute;inset:0;background:radial-gradient(ellipse at 65% 50%,#6c285c,#172e42 64%,#081c29);opacity:0;z-index:0}
+.p-outro-words{position:absolute;left:100px;right:100px;top:365px;margin:0;text-align:center;color:var(--acid);font-size:146px;font-weight:900;letter-spacing:-6px;line-height:1;z-index:2}
+.p-outro-combined{position:absolute;left:120px;right:120px;top:278px;text-align:center;z-index:2;opacity:0;color:var(--paper);font-size:84px;line-height:1.2;letter-spacing:-3px;font-weight:900}
+.p-outro-combined>span{display:block}.p-outro-combined>span:nth-child(2){color:var(--acid);font-size:120px}.p-outro-combined>span:last-child{color:var(--pink)}
+.p-outro-left,.p-outro-right{z-index:8;background:repeating-linear-gradient(90deg,#081d27 0,#153845 32px,#0a2430 65px)}

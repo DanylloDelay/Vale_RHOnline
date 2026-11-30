@@ -104,6 +104,7 @@
   let starsBridge = false, starsIntroDelay = 0, starsOpeningTime = 0;
   let finaleBridge = false, finaleBridgeCovered = false, finaleIntroDelay = 0;
   let finaleNarrationPending = false;
+  let clipBridge = false, clipRevealAt = null, clipRevealSpin = 0, clipEntryCovered = false, clipTailSuppressed = false, outroSuppressed = false;
   const scenes = ['opening', 'stars', 'clip', 'finale'].map(id => $('p-' + id));
   const opacity = (element, value) => { if (element) element.style.opacity = clamp(value); };
   const transform = (element, value) => { if (element) element.style.transform = value; };
@@ -111,7 +112,7 @@
   const resetPhase = () => { phaseBase = 0; phaseAnchor = performance.now(); motionPaused = false; };
   function cancelBridges() {
     starsBridge = false; starsIntroDelay = 0;
-    finaleBridge = false; finaleBridgeCovered = false; finaleIntroDelay = 0; finaleNarrationPending = false;
+    finaleBridge = false; finaleBridgeCovered = false; finaleIntroDelay = 0; finaleNarrationPending = false; clipBridge = false; clipRevealAt = null;
   }
   function startFinaleBridge(enabled = true) {
     cancelBridges(); finaleBridge = enabled && !reduced;
@@ -130,16 +131,21 @@
       }, { capture: false, narration: true, transition: meta.reason === 'time' ? 'advance' : undefined });
     },
     onEnded(key) {
-      if (key === 'opening') { narration.stop({ clear: true }); action(() => flow.goAct(2), { capture: false, narration: true }); }
+      if (key === 'opening') { const tail = narrationConfig.tracks?.opening?.handoff; narration.stop({ clear: true }); action(() => flow.goAct(2), { capture: false, narration: true, transition: tail ? undefined : 'clip', clipTailEnd: Boolean(tail), clipTailSpin: tail ? (tail.end - tail.start) * 18 : 0 }); }
       else { phaseBase = phaseTime(); phaseAnchor = performance.now(); motionPaused = true; render(performance.now()); }
     },
     onError(message) { phaseBase = phaseTime(); phaseAnchor = performance.now(); motionPaused = true; notify(message); render(performance.now()); }
   }) : null;
+  function openingTail(s = flow.snapshot(), state = narration?.getState()) {
+    const timing = narrationConfig?.tracks?.opening?.handoff;
+    return !clipTailSuppressed && timing && state?.key === 'opening' && state.time >= timing.start && s.act === 1 ? { time: Math.max(0, state.time - timing.start), duration: Math.max(0.1, timing.end - timing.start) } : null;
+  }
   function selectNarration(s, play = false) {
     if (!narration?.enabled) return;
     if (s.act === 2) { narration.stop({ clear: true }); return; }
     const anchor = narration.anchor(s.act, s.page); if (!anchor) return;
     narration.select(anchor.key, anchor.time, { emit: false }); narration.setMuted(s.muted);
+    clipTailSuppressed = false; outroSuppressed = false;
     if (play) { motionPaused = false; narration.play(anchor.key); }
   }
 
@@ -176,7 +182,7 @@
   async function syncSound() {
     stopSound();
     const s = flow.snapshot();
-    if (s.act !== 2) return;
+    if (s.act !== 2 || clipBridge) return;
     const sequence = soundSequence;
     startingAudio = s.playing;
     try {
@@ -208,7 +214,7 @@
 
   function captureTime(allowBridge = true) {
     const s = flow.snapshot();
-    if (s.act !== 2 || !s.playing || startingAudio) return;
+    if (s.act !== 2 || !s.playing || startingAudio || clipBridge) return;
     let time;
     if (track) {
       // O relógio do arquivo pode conservar a posição antiga durante o seek.
@@ -232,12 +238,17 @@
   function action(callback, options = {}) {
     if (options.capture !== false) captureTime();
     const before = flow.snapshot(), beforePhase = phaseTime();
+    const wasClipBridging = clipBridge;
+    const preservedReveal = options.transport ? clipRevealAt : null;
     const narrationWasPlaying = narration?.getState().playing;
+    if (!options.narration && openingTail(before)) clipTailSuppressed = true;
     const wasBridging = starsBridge || finaleBridge;
     callback();
     const after = flow.snapshot();
+    if (!options.narration && narration?.getState().key === 'finale' && (before.act !== after.act || before.page !== after.page || options.restart || options.preview)) outroSuppressed = true;
     // Navegação manual cancela uma passagem em andamento. Saltos e prévias não a reiniciam.
     cancelBridges();
+    if (options.transport && before.act === 2 && after.act === 2 && before.time === after.time) clipRevealAt = preservedReveal;
     // Uma busca manual deve mostrar o destino inteiro, inclusive se o salto
     // cruzar uma fronteira por poucos milissegundos com a música pausada.
     if (before.act === 2 && after.act === 2 && before.time !== after.time) gallery?.clear();
@@ -249,10 +260,12 @@
       starsOpeningTime = Math.min(beforePhase, 5.6 + C.areaWords.length * 1.6);
     }
     if (!wasBridging && ['advance', 'finish'].includes(options.transition) && before.act === 2 && after.act === 3) startFinaleBridge();
-    if (!options.narration && (options.narrationPlay || before.act !== after.act || before.page !== after.page || !before.started)) {
+    if ((options.transition === 'clip' || options.transition === 'advance' && before.act === 1) && after.act === 2 && after.time === 0) { clipBridge = true; clipEntryCovered = true; }
+    else if (before.act !== after.act) { clipEntryCovered = Boolean(options.clipTailEnd); if (options.clipTailEnd) { clipRevealAt = 0; clipRevealSpin = options.clipTailSpin || 0; } }
+    if (!options.narration && (options.narrationPlay || options.preview || before.act !== after.act || before.page !== after.page || !before.started)) {
       selectNarration(after, !finaleNarrationPending && Boolean(options.narrationPlay || options.narrationContinue && narrationWasPlaying));
     }
-    if (before.act !== after.act || before.time !== after.time || before.playing !== after.playing) syncSound();
+    if (before.act !== after.act || before.time !== after.time || before.playing !== after.playing || wasClipBridging && !clipBridge && after.act === 2) syncSound();
     render(performance.now()); showControls();
   }
 
@@ -402,7 +415,7 @@
     }
     renderLyrics(time);
     const curtainProgress = smooth(time / 0.65);
-    $('p-curtain').hidden = time >= 0.7;
+    $('p-curtain').hidden = clipEntryCovered || time >= 0.7;
     transform($('p-curtain').querySelector('.p-curtain-left'), `translateX(${-curtainProgress * 104}%)`);
     transform($('p-curtain').querySelector('.p-curtain-right'), `translateX(${curtainProgress * 104}%)`);
     opacity($('p-curtain').querySelector('span'), 1 - smooth(time / 0.35));
@@ -438,6 +451,26 @@
   function render(now) {
     const s = flow.snapshot();
     const handoffTime = phaseTime();
+    if (clipRevealAt != null && s.time - clipRevealAt >= 0.9) clipRevealAt = null;
+    const tail = openingTail(s), clipHandoffActive = Boolean(tail || (clipBridge || clipRevealAt != null) && s.act === 2);
+    const clipHandoff = $('p-clip-handoff');
+    if (clipHandoff) {
+      clipHandoff.hidden = !clipHandoffActive;
+      if (clipHandoffActive) {
+        const time = tail ? tail.time : handoffTime, duration = tail ? tail.duration : 4.2;
+        const revealing = !tail && !clipBridge && clipRevealAt != null;
+        const cover = revealing ? 1 - smooth((s.time - clipRevealAt) / 0.9) : smooth(time / 0.8);
+        transform(clipHandoff.querySelector('.p-clip-handoff-left'), `translateX(${reduced ? 0 : -105 * (1 - cover)}%)`);
+        transform(clipHandoff.querySelector('.p-clip-handoff-right'), `translateX(${reduced ? 0 : 105 * (1 - cover)}%)`);
+        opacity(clipHandoff.querySelector('.p-clip-handoff-left'), reduced ? cover : 1);
+        opacity(clipHandoff.querySelector('.p-clip-handoff-right'), reduced ? cover : 1);
+        const enter = revealing ? 1 : smooth((time - 0.3) / 0.6), leave = revealing ? smooth((s.time - clipRevealAt) / 0.45) : 0;
+        opacity(clipHandoff.querySelector('.p-clip-handoff-copy'), enter * (1 - leave));
+        opacity(clipHandoff.querySelector('.p-clip-handoff-record'), enter * (1 - leave));
+        transform(clipHandoff.querySelector('.p-clip-handoff-record'), `translate(-50%,-50%) scale(${reduced ? 1 : 0.8 + enter * 0.2}) rotate(${reduced ? 12 : revealing ? clipRevealSpin + (s.time - clipRevealAt) * 18 : time * 18}deg)`);
+      }
+    }
+    if (clipBridge && s.act === 2 && handoffTime >= 4.2 && !motionPaused) { clipBridge = false; clipRevealAt = 0; clipRevealSpin = handoffTime * 18; if (s.playing) syncSound(); }
     const starsHandoffActive = starsBridge && s.started && s.act === 1 && s.page === 0 && handoffTime < STARS_HANDOFF_DURATION;
     const holdOpening = starsHandoffActive && handoffTime < STARS_REVEAL_AT;
     const starsHandoff = $('p-stars-handoff');
@@ -486,7 +519,7 @@
     }
     $('p-intro').hidden = s.started;
     scenes.forEach((scene, index) => {
-      const visible = s.started && index === (holdOpening ? 0 : holdClip ? 2 : s.act);
+      const visible = s.started && index === (clipBridge ? 1 : holdOpening ? 0 : holdClip ? 2 : s.act);
       scene.hidden = !visible; scene.classList.toggle('is-active', visible); scene.setAttribute('aria-hidden', String(scene.hidden));
     });
     const key = `${s.act}:${s.page}`;
@@ -518,10 +551,10 @@
       ? (s.time - C.clip.cues[flow.cueAt(s.time)].start) / 1.1
       : phaseTime() / 0.9;
     const disc = $('p-transition-disc');
-    opacity(disc, starsHandoffActive || handoffActive || reduced || !s.started || (s.act === 2 && (flow.cueAt(s.time) === 0 || C.clip.cues[flow.cueAt(s.time)].kind === 'gallery')) ? 0 : Math.sin(clamp(transition) * Math.PI) * 0.18);
+    opacity(disc, clipHandoffActive || starsHandoffActive || handoffActive || reduced || !s.started || (s.act === 2 && (flow.cueAt(s.time) === 0 || C.clip.cues[flow.cueAt(s.time)].kind === 'gallery')) ? 0 : Math.sin(clamp(transition) * Math.PI) * 0.18);
     transform(disc, `translate(-50%,-50%) scale(${1 + clamp(transition) * 26}) rotate(${clamp(transition) * 90}deg)`);
-    $('p-stage').dataset.act = C.acts[holdOpening ? 0 : holdClip ? 2 : s.act].id;
-    $('p-stage').dataset.handoff = starsHandoffActive ? (holdOpening ? 'stars-covering' : 'stars-revealing') : handoffActive ? (holdClip ? 'closing' : 'revealing') : '';
+    $('p-stage').dataset.act = C.acts[clipBridge ? 1 : holdOpening ? 0 : holdClip ? 2 : s.act].id;
+    $('p-stage').dataset.handoff = clipHandoffActive ? 'clip-covering' : starsHandoffActive ? (holdOpening ? 'stars-covering' : 'stars-revealing') : handoffActive ? (holdClip ? 'closing' : 'revealing') : '';
     $('p-stage').dataset.cueId = C.clip.cues[flow.cueAt(s.time)].id;
     $('p-stage').dataset.page = String(s.page);
     $('p-stage').dataset.playing = String(s.playing);
@@ -535,6 +568,7 @@
     $('p-stage').dataset.seekTarget = pendingSeek ? pendingSeek.target.toFixed(2) : '';
     $('p-app').classList.toggle('is-paused', s.act === 2 ? !s.playing : motionPaused);
     updateUI(s);
+    renderOutro(s);
     renderNarrator(s);
     if (now > noticeUntil) $('p-status').classList.remove('visible');
     if (now > controlsUntil) $('p-app').classList.remove('controls-visible');
@@ -570,7 +604,7 @@
 
   function renderNarrator(s) {
     const card = $('p-narrator'); if (!card) return;
-    const state = narration?.getState(); card.hidden = !s.started || s.act === 2 || !state?.speaker;
+    const state = narration?.getState(), outro = narrationConfig?.tracks?.finale?.outro; card.hidden = !s.started || s.act === 2 || !state?.speaker || Boolean(openingTail(s, state)) || state.key === 'finale' && outro && state.time >= outro.start;
     if (card.hidden) return;
     const image = $('p-narrator-image'), source = localMedia(state.speaker.image);
     if (image) { if (image.getAttribute?.('src') !== source) image.src = source; image.style.objectPosition = state.speaker.position || '50% 50%'; }
@@ -580,13 +614,34 @@
     card.dataset.state = state.error ? 'error' : state.playing ? 'playing' : 'paused';
     if ($('p-narrator-name')) $('p-narrator-name').textContent = state.speaker.name || '';
     if ($('p-narrator-caption')) $('p-narrator-caption').textContent = state.caption;
-    if ($('p-narrator-status')) $('p-narrator-status').textContent = state.error ? 'Áudio pausado · retome para tentar' : state.finished ? 'Narração concluída' : state.starting || state.buffering ? 'Preparando narração' : state.playing ? 'Narração' : 'Narração pausada';
+    if ($('p-narrator-status')) $('p-narrator-status').textContent = state.speaker.role || '';
+  }
+
+  function renderOutro(s) {
+    const element = $('p-show-outro'); if (!element) return;
+    const state = narration?.getState(), timing = narrationConfig?.tracks?.finale?.outro;
+    const active = !outroSuppressed && timing && s.act === 3 && state?.key === 'finale' && state.time >= timing.start;
+    element.hidden = !active; if (!active) return;
+    const time = state.time - timing.start, end = Math.max(0.1, timing.end - timing.start);
+    const words = ['RH MATRICIAIS', 'PROJETOS', 'RH ONLINE'], index = Math.min(2, Math.floor(time / 1.05));
+    const word = element.querySelector('.p-outro-words'); if (word) word.textContent = words[index];
+    const local = time - index * 1.05, fade = smooth(local / 0.35) * (1 - smooth((local - 0.72) / 0.33));
+    opacity(word, time < 3.15 ? fade : 0); transform(word, `translateY(${reduced ? 0 : (1 - fade) * 34}px)`);
+    opacity(element.querySelector('.p-outro-combined'), smooth((time - 2.9) / 0.65));
+    const closed = state.finished ? 1 : smooth((state.time - timing.closeAt) / Math.max(0.1, timing.end - timing.closeAt));
+    transform(element.querySelector('.p-outro-left'), `translateX(${reduced ? 0 : -105 * (1 - closed)}%)`);
+    transform(element.querySelector('.p-outro-right'), `translateX(${reduced ? 0 : 105 * (1 - closed)}%)`);
+    opacity(element.querySelector('.p-outro-left'), reduced ? closed : 1);
+    opacity(element.querySelector('.p-outro-right'), reduced ? closed : 1);
+    opacity(element.querySelector('.p-outro-background'), smooth(time / 0.65));
+    element.dataset.closed = String(closed === 1); element.dataset.progress = clamp(time / end).toFixed(3);
   }
 
   function toggle() {
     captureTime();
+    if (clipBridge) { phaseBase = phaseTime(); phaseAnchor = performance.now(); motionPaused = !motionPaused; flow.state.playing = !motionPaused; render(performance.now()); showControls(); return; }
     if (!flow.state.started) { action(() => flow.start(), { narrationPlay: true }); return; }
-    if (flow.state.act === 2) action(() => flow.toggle());
+    if (flow.state.act === 2) action(() => flow.toggle(), { transport: true });
     else if (narration?.enabled) {
       const state = narration.getState();
       if (state.playing || state.starting || (starsBridge || finaleBridge || finaleNarrationPending) && !motionPaused) { narration.pause(); phaseBase = phaseTime(); phaseAnchor = performance.now(); motionPaused = true; }
@@ -623,7 +678,7 @@
       flow.goAct(target.act ?? 0, { time: target.time || 0, play: false });
       const length = flow.state.act === 1 ? C.manualPages.length : flow.state.act === 3 ? C.finale.pages.length : 1;
       flow.state.page = Math.min(length - 1, Math.max(0, Number(target.page) || 0));
-    });
+    }, { preview: true });
     if (flow.state.act !== 2) { phaseBase = flow.state.act === 0 ? 4.1 + C.areaWords.length * 1.6 : 3; phaseAnchor = performance.now(); }
     pauseForEditor();
   }
@@ -744,7 +799,10 @@
     const target = window.sessionStorage?.getItem('proposal-preview');
     if (target) { window.sessionStorage.removeItem('proposal-preview'); previewTarget(JSON.parse(target)); }
   } catch (_) { /* projeto salvo permanece acessível pela navegação */ }
-  if (track) track.addEventListener('ended', () => { if (flow.state.act === 2) action(() => flow.finishClip(), { transition: 'finish', capture: false }); });
+  if (track) track.addEventListener('ended', () => {
+    const duration = Number.isFinite(track.duration) && track.duration > 0 ? track.duration : C.clip.duration;
+    if (flow.state.act === 2 && flow.state.playing && !clipBridge && !startingAudio && !pendingSeek && !track.seeking && track.currentTime >= duration - 0.1 && (typeof track.ended !== 'boolean' || track.ended)) action(() => flow.finishClip(), { transition: 'finish', capture: false });
+  });
   resize(); render(performance.now());
   function frame(now) {
     if (!document.hidden) {

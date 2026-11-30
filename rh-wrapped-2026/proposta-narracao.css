@@ -8,39 +8,27 @@
   --narrator-accent: var(--show-accent, var(--acid, #e4ef77));
 
   position: absolute;
-  left: 1380px;
+  left: 1350px;
   top: 130px;
   z-index: 60;
-  width: 470px;
-  height: 184px;
+  width: 500px;
+  height: 212px;
   padding: 18px;
   border: 1px solid #fff6e82b;
-  border-radius: 24px 24px 24px 7px;
+  border-radius: 28px 0 28px 0;
   color: #fff8ed;
-  background: linear-gradient(130deg, #162031f2, #0e1922ed);
+  background: linear-gradient(130deg, rgb(22 32 49 / 64%), rgb(14 25 34 / 65%));
   box-shadow:
-    0 15px 36px #070d1c3d,
-    inset 0 1px 0 #fff6e814;
+    0 15px 36px #070d1c2e;
   pointer-events: none;
   isolation: isolate;
-}
-
-.p-app #p-stage #p-narrator::after {
-  content: "";
-  position: absolute;
-  left: 24px;
-  right: 24px;
-  bottom: 9px;
-  height: 1px;
-  background: linear-gradient(90deg, var(--narrator-accent), transparent 80%);
-  opacity: 0.25;
 }
 
 .p-app #p-stage .p-narrator-header {
   display: flex;
   align-items: center;
   gap: 16px;
-  height: 70px;
+  height: 84px;
 }
 
 .p-app #p-stage .p-narrator-avatar {
@@ -112,8 +100,10 @@
   display: flex;
   justify-content: center;
   flex-direction: column;
+  flex: 1 1 0;
+  width: 0;
   min-width: 0;
-  height: 70px;
+  min-height: 84px;
 }
 
 .p-app #p-stage .p-narrator-label {
@@ -149,12 +139,12 @@
 .p-app #p-stage #p-narrator-status {
   display: block;
   margin-top: 4px;
-  overflow: hidden;
   color: #d3d0c9;
-  font: 600 11px/1.1 Arial, Helvetica, sans-serif;
-  letter-spacing: 0.4px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font: 600 15px/1.22 Arial, Helvetica, sans-serif;
+  letter-spacing: 0.08px;
+  white-space: normal;
+  overflow-wrap: normal;
+  text-wrap: wrap;
 }
 
 .p-app #p-stage #p-narrator-status:empty {
@@ -162,18 +152,17 @@
 }
 
 .p-app #p-stage #p-narrator-caption {
-  display: -webkit-box;
-  margin: 12px 0 0;
+  display: block;
+  width: 100%;
+  margin: 14px 0 0;
   padding: 0;
-  max-height: 2.36em;
+  max-height: 2.4em;
   overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
   color: #fff8ed;
-  font: 600 22px/1.18 Arial, Helvetica, sans-serif;
+  font: 600 22px/1.2 Arial, Helvetica, sans-serif;
   letter-spacing: -0.15px;
-  text-wrap: balance;
+  text-wrap: wrap;
+  text-shadow: 0 1px 2px #070d1c66;
   overflow-wrap: normal;
   word-break: normal;
   white-space: normal;
@@ -189,10 +178,6 @@
   transform: scale(1);
 }
 
-.p-app #p-stage #p-narrator[data-state="error"] #p-narrator-status {
-  color: #ffc1d6;
-}
-
 /* Proteção visual adicional: a música do Ato 3 ocupa o palco sem o card. */
 .p-app #p-stage[data-act="clip"] #p-narrator {
   display: none !important;
@@ -200,7 +185,7 @@
 
 @supports (backdrop-filter: blur(1px)) {
   .p-app #p-stage #p-narrator {
-    background: linear-gradient(130deg, #162031d9, #0e1922e6);
+    background: linear-gradient(130deg, rgb(22 32 49 / 56%), rgb(14 25 34 / 62%));
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
   }

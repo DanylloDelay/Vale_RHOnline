@@ -7,10 +7,15 @@ window.PROPOSAL_NARRATION = {
       "audioSrc": "assets/audio/narracao-luciana.mp3",
       "speaker": {
         "name": "Luciana Magalhães",
+        "role": "Gerente geral de RH Matriciais, Projetos e RH Online",
         "image": "assets/narrators/luciana-magalhaes.jpg",
         "position": "50% 0%",
         "zoom": 1.25,
         "origin": "50% 30%"
+      },
+      "handoff": {
+        "start": 95.8,
+        "end": 101.982042
       },
       "timeline": [
         {
@@ -196,10 +201,16 @@ window.PROPOSAL_NARRATION = {
       "audioSrc": "assets/audio/narracao-william.mp3",
       "speaker": {
         "name": "William Couto",
+        "role": "Gerente do RH Online",
         "image": "assets/narrators/william-couto.jpg",
         "position": "50% 0%",
         "zoom": 1.8,
         "origin": "50% 30%"
+      },
+      "outro": {
+        "start": 43.3,
+        "closeAt": 47.4,
+        "end": 50.886531
       },
       "timeline": [
         {
