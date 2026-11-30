@@ -356,6 +356,100 @@
   display: none !important;
 }
 
+/* Apoios editoriais do RH Online: frases recebem a largura de uma coluna inteira. */
+.p-app #p-stage .p-metric-layout--rich-online .p-metric-title {
+  width: 760px;
+  max-width: 760px;
+}
+
+.p-app #p-stage .p-metric-layout--rich-online .p-metric-kicker {
+  max-width: 760px;
+}
+
+.p-app #p-stage .p-metric-layout--rich-online .p-metric-main {
+  top: 398px;
+  width: 760px;
+}
+
+.p-app #p-stage .p-metric-layout--rich-online .p-metric-label {
+  max-width: 760px;
+}
+
+.p-app #p-stage .p-metric-layout--rich-online .p-metric-secondary {
+  left: 1020px;
+  top: 310px;
+  width: 775px;
+  gap: 24px;
+}
+
+.p-app #p-stage .p-metric-layout--rich-online .p-metric-stat {
+  display: block;
+  min-height: 0;
+  padding-bottom: 20px;
+}
+
+.p-app #p-stage .p-metric-layout--rich-online .p-metric-stat:last-child {
+  padding-bottom: 0;
+}
+
+.p-app #p-stage .p-metric-layout--rich-online .p-metric-stat-value {
+  max-width: 100%;
+  font-size: 96px;
+  line-height: 1;
+  white-space: normal;
+  overflow-wrap: normal;
+  letter-spacing: -2.5px;
+}
+
+.p-app #p-stage .p-metric-layout--rich-online .p-metric-stat[data-metric-value="text"] .p-metric-stat-value,
+.p-app #p-stage .p-metric-layout--rich-online .p-metric-stat[data-metric-value="tag"] .p-metric-stat-value {
+  font-size: 64px;
+  line-height: 1.05;
+  letter-spacing: -1.8px;
+}
+
+.p-app #p-stage .p-metric-layout--rich-online .p-metric-stat[data-metric-value="time"] .p-metric-stat-value {
+  font-size: 72px;
+  letter-spacing: -2.4px;
+}
+
+.p-app #p-stage .p-metric-layout--rich-online .p-metric-stat-label {
+  margin-top: 12px;
+  max-width: 775px;
+  font-size: 30px;
+  line-height: 1.14;
+  letter-spacing: -0.3px;
+  white-space: normal;
+  text-wrap: pretty;
+}
+
+.p-app #p-stage .p-metric-layout--rating {
+  --metric-number-size: 250px;
+  height: 824px;
+}
+
+.p-app #p-stage .p-metric-layout--rating .p-metric-label {
+  margin-top: 63px;
+}
+
+.p-app #p-stage .p-metric-layout--rating .p-metric-note {
+  top: 788px;
+}
+
+.p-app #p-stage .p-metric-identification {
+  margin: 0 0 10px;
+  color: var(--metric-secondary);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: 2px;
+}
+
+.p-app #p-stage .p-metric-layout--rating .p-metric-suffix {
+  font-size: 110px;
+  letter-spacing: -3px;
+}
+
 .p-app #p-stage .p-metric-layout--online .p-metric-orbit::before,
 .p-app #p-stage .p-metric-layout--learning .p-metric-orbit::before {
   border-color: color-mix(in srgb, var(--metric-accent) 9%, transparent);

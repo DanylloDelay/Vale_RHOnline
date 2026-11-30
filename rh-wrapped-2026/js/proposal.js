@@ -303,6 +303,10 @@
   function metricMarkup(cue) {
     const layout = ['total', 'structure', 'online', 'service', 'learning'].includes(cue.layout) ? cue.layout : 'total';
     const hero = cue.hero;
+    const online = cue.id?.startsWith('online-');
+    const rating = online && /^csat(?:\s*20\d{2})?$/.test(metricCopyKey(hero.display)) && Number.isFinite(hero.value) && hero.value >= 0 && hero.value <= 5 && /^\/\s*5$/.test(String(hero.prefix || '').trim());
+    const richOnline = online && (rating || (cue.secondary || []).some(item => item.value == null && /[a-z\u00c0-\u024f]/i.test(String(item.display || ''))));
+    const shownHero = rating ? { ...hero, display: String(hero.value).replace('.', ','), prefix: '', suffix: '/5' } : hero;
     const area = ({
       'structure-total': 'RH Matricial e Projetos',
       pmf: 'Projetos Minério de Ferro',
@@ -314,12 +318,17 @@
     const kicker = repeatedArea(cue.kicker) || cue.id?.startsWith('online-') && metricCopyKey(cue.kicker) === 'rh online em conexao' ? '' : cue.kicker;
     const title = repeatedArea(cue.title) ? '' : cue.title;
     const copyMode = !kicker && !title ? 'compact' : !kicker ? 'title' : 'full';
-    return `<article class="p-metric-layout p-metric-layout--${layout}" data-metric-copy="${copyMode}">
+    return `<article class="p-metric-layout p-metric-layout--${layout}${richOnline ? ' p-metric-layout--rich-online' : ''}${rating ? ' p-metric-layout--rating' : ''}" data-metric-copy="${copyMode}">
       ${area ? `<p class="p-metric-area">${esc(area)}</p>` : ''}
       ${kicker ? `<p class="p-metric-kicker">${esc(kicker)}</p>` : ''}
       ${title ? `<h2 class="p-metric-title">${lines(title)}</h2>` : ''}
-      <div class="p-metric-main"><div class="p-metric-figure" aria-label="${esc(metricText(hero))}"><span class="p-metric-prefix">${esc(hero.prefix || '')}</span><strong class="p-metric-value">${esc(hero.display ?? Number(hero.value).toLocaleString('pt-BR'))}</strong><span class="p-metric-suffix">${esc(hero.suffix || '')}</span></div><p class="p-metric-label">${esc(hero.shortLabel || hero.label)}</p></div>
-      <div class="p-metric-secondary">${(cue.secondary || []).map(item => `<div class="p-metric-stat"><strong class="p-metric-stat-value">${esc(metricText(item))}</strong><span class="p-metric-stat-label">${esc(item.shortLabel || item.label)}</span></div>`).join('')}</div>
+      <div class="p-metric-main">${rating ? `<p class="p-metric-identification">${esc(hero.display)}</p>` : ''}<div class="p-metric-figure" aria-label="${esc(metricText(shownHero))}"><span class="p-metric-prefix">${esc(shownHero.prefix || '')}</span><strong class="p-metric-value">${esc(shownHero.display ?? Number(shownHero.value).toLocaleString('pt-BR'))}</strong><span class="p-metric-suffix">${esc(shownHero.suffix || '')}</span></div><p class="p-metric-label">${esc(hero.shortLabel || hero.label)}</p></div>
+      <div class="p-metric-secondary">${(cue.secondary || []).map(item => {
+        const label = item.shortLabel || item.label, value = String(item.display || '');
+        const kind = /^#/.test(value) ? 'tag' : item.value == null && /^\d{1,2}h(?:\s|$)/i.test(value) ? 'time' : item.value == null && /[a-z\u00c0-\u024f]/i.test(value) ? 'text' : 'number';
+        const placeholder = rating && kind === 'tag' && /^x$/i.test(String(label || '').trim());
+        return `<div class="p-metric-stat" data-metric-value="${kind}"><strong class="p-metric-stat-value">${esc(metricText(item))}</strong>${placeholder ? '' : `<span class="p-metric-stat-label">${esc(label)}</span>`}</div>`;
+      }).join('')}</div>
       <p class="p-metric-note">${esc(cue.note || '')}</p>
       <div class="p-metric-orbit" aria-hidden="true"></div>
     </article>`;
@@ -384,11 +393,12 @@
     const exit = reduced ? 0 : smooth((time - span + 0.5) / 0.5);
     const intro = reduced ? 1 : ease(time / 0.65);
     const layout = stage.querySelector('.p-metric-layout');
+    const rating = layout?.classList.contains('p-metric-layout--rating');
     opacity(layout, intro * (1 - exit));
-    transform(layout, `translateY(${(1 - intro) * 55 - exit * 32}px)`);
+    transform(layout, `translateY(${(1 - intro) * (rating ? 20 : 55) - exit * 32}px)`);
     const main = stage.querySelector('.p-metric-main');
     const punch = reduced ? 1 : ease((time - 0.12) / 0.75);
-    transform(main, `translateY(${(1 - punch) * 55}px)`);
+    transform(main, `translateY(${(1 - punch) * (rating ? 10 : 55)}px)`);
     opacity(main, punch);
     const pulse = reduced ? 0 : Math.sin(Math.PI * clamp((time - 0.8) / 1.8)) * 0.025;
     transform(stage.querySelector('.p-metric-figure'), `scale(${(1 + pulse).toFixed(5)})`);
