@@ -103,6 +103,7 @@
   const FINALE_HANDOFF_DURATION = 4.6, FINALE_REVEAL_AT = 2.7;
   let starsBridge = false, starsIntroDelay = 0, starsOpeningTime = 0;
   let finaleBridge = false, finaleBridgeCovered = false, finaleIntroDelay = 0;
+  let finaleNarrationPending = false;
   const scenes = ['opening', 'stars', 'clip', 'finale'].map(id => $('p-' + id));
   const opacity = (element, value) => { if (element) element.style.opacity = clamp(value); };
   const transform = (element, value) => { if (element) element.style.transform = value; };
@@ -110,11 +111,36 @@
   const resetPhase = () => { phaseBase = 0; phaseAnchor = performance.now(); motionPaused = false; };
   function cancelBridges() {
     starsBridge = false; starsIntroDelay = 0;
-    finaleBridge = false; finaleBridgeCovered = false; finaleIntroDelay = 0;
+    finaleBridge = false; finaleBridgeCovered = false; finaleIntroDelay = 0; finaleNarrationPending = false;
   }
   function startFinaleBridge(enabled = true) {
     cancelBridges(); finaleBridge = enabled && !reduced;
     finaleIntroDelay = finaleBridge ? FINALE_REVEAL_AT : 0;
+    finaleNarrationPending = enabled && Boolean(narration?.tracks.has('finale'));
+  }
+  const narrationConfig = C.narration || window.PROPOSAL_NARRATION;
+  const narration = narrationConfig?.enabled && window.ProposalNarration ? new window.ProposalNarration({
+    config: narrationConfig, media: localMedia,
+    onMarker(marker, meta) {
+      if (flow.state.started && flow.state.act === marker.act && flow.state.page === marker.page) return;
+      action(() => {
+        flow.goAct(marker.act, { play: false });
+        const length = marker.act === 1 ? C.manualPages.length : marker.act === 3 ? C.finale.pages.length : 1;
+        flow.state.page = Math.min(length - 1, marker.page);
+      }, { capture: false, narration: true, transition: meta.reason === 'time' ? 'advance' : undefined });
+    },
+    onEnded(key) {
+      if (key === 'opening') { narration.stop({ clear: true }); action(() => flow.goAct(2), { capture: false, narration: true }); }
+      else { phaseBase = phaseTime(); phaseAnchor = performance.now(); motionPaused = true; render(performance.now()); }
+    },
+    onError(message) { phaseBase = phaseTime(); phaseAnchor = performance.now(); motionPaused = true; notify(message); render(performance.now()); }
+  }) : null;
+  function selectNarration(s, play = false) {
+    if (!narration?.enabled) return;
+    if (s.act === 2) { narration.stop({ clear: true }); return; }
+    const anchor = narration.anchor(s.act, s.page); if (!anchor) return;
+    narration.select(anchor.key, anchor.time, { emit: false }); narration.setMuted(s.muted);
+    if (play) { motionPaused = false; narration.play(anchor.key); }
   }
 
   function notify(message) { $('p-status').textContent = message; $('p-status').classList.add('visible'); noticeUntil = performance.now() + 4500; }
@@ -206,6 +232,7 @@
   function action(callback, options = {}) {
     if (options.capture !== false) captureTime();
     const before = flow.snapshot(), beforePhase = phaseTime();
+    const narrationWasPlaying = narration?.getState().playing;
     const wasBridging = starsBridge || finaleBridge;
     callback();
     const after = flow.snapshot();
@@ -214,14 +241,17 @@
     // Uma busca manual deve mostrar o destino inteiro, inclusive se o salto
     // cruzar uma fronteira por poucos milissegundos com a música pausada.
     if (before.act === 2 && after.act === 2 && before.time !== after.time) gallery?.clear();
-    if (before.act !== after.act || before.page !== after.page || !before.started) {
+    if (before.act !== after.act || before.page !== after.page || !before.started || options.restart) {
       resetPhase(); transitionAt = performance.now(); renderKey = '';
     }
     if (!wasBridging && !reduced && options.transition === 'advance' && before.started && before.act === 0 && after.act === 1 && after.page === 0) {
-      starsBridge = true; starsIntroDelay = STARS_REVEAL_AT;
+      starsBridge = true; starsIntroDelay = options.narration ? STARS_HANDOFF_DURATION : STARS_REVEAL_AT;
       starsOpeningTime = Math.min(beforePhase, 5.6 + C.areaWords.length * 1.6);
     }
     if (!wasBridging && ['advance', 'finish'].includes(options.transition) && before.act === 2 && after.act === 3) startFinaleBridge();
+    if (!options.narration && (options.narrationPlay || before.act !== after.act || before.page !== after.page || !before.started)) {
+      selectNarration(after, !finaleNarrationPending && Boolean(options.narrationPlay || options.narrationContinue && narrationWasPlaying));
+    }
     if (before.act !== after.act || before.time !== after.time || before.playing !== after.playing) syncSound();
     render(performance.now()); showControls();
   }
@@ -451,6 +481,9 @@
       gallery?.clear(); finaleBridgeCovered = true;
     }
     if (finaleBridge && !handoffActive) finaleBridge = false;
+    if (finaleNarrationPending && !handoffActive && !motionPaused && s.act === 3 && s.page === 0) {
+      finaleNarrationPending = false; narration.play('finale', { time: 0 });
+    }
     $('p-intro').hidden = s.started;
     scenes.forEach((scene, index) => {
       const visible = s.started && index === (holdOpening ? 0 : holdClip ? 2 : s.act);
@@ -502,6 +535,7 @@
     $('p-stage').dataset.seekTarget = pendingSeek ? pendingSeek.target.toFixed(2) : '';
     $('p-app').classList.toggle('is-paused', s.act === 2 ? !s.playing : motionPaused);
     updateUI(s);
+    renderNarrator(s);
     if (now > noticeUntil) $('p-status').classList.remove('visible');
     if (now > controlsUntil) $('p-app').classList.remove('controls-visible');
   }
@@ -512,7 +546,9 @@
       button.classList.toggle('active', active); button.classList.remove('is-active'); button.setAttribute('aria-current', active ? 'step' : 'false');
     });
     const atEnd = s.act === 3 && s.page === C.finale.pages.length - 1;
-    const moving = s.act === 2 ? s.playing : s.started && !motionPaused;
+    const narrated = narration?.enabled && s.act !== 2;
+    const narrationState = narration?.getState();
+    const moving = s.act === 2 ? s.playing : narrated ? Boolean(narrationState.playing || narrationState.starting || (starsBridge || finaleBridge || finaleNarrationPending) && !motionPaused) : s.started && !motionPaused;
     $('p-play').textContent = moving ? 'Ⅱ' : '▶';
     $('p-play').setAttribute('aria-label', moving ? 'Pausar' : 'Retomar');
     $('p-prev').disabled = !s.started || s.act === 0;
@@ -520,6 +556,7 @@
     $('p-next').textContent = s.act === 1 && s.page === C.manualPages.length - 1 ? '▶ Iniciar clipe' : s.act === 2 ? 'Próximo trecho →' : 'Avançar →';
     $('p-next').setAttribute('aria-label', s.act === 1 && s.page === C.manualPages.length - 1 ? 'Iniciar clipe' : s.act === 2 ? 'Próximo trecho' : 'Avançar');
     $('p-state').textContent = !s.started ? 'PRONTO PARA COMEÇAR' : s.act === 2 ? (startingAudio ? 'PREPARANDO ÁUDIO' : s.playing ? 'CLIPE · AUTOMÁTICO' : 'CLIPE · PAUSADO') : motionPaused ? 'ANIMAÇÃO PAUSADA' : 'MANUAL · AVANCE QUANDO QUISER';
+    if (s.started && narrated) $('p-state').textContent = narrationState.finished ? 'NARRAÇÃO CONCLUÍDA' : moving ? 'NARRAÇÃO · AUTOMÁTICO' : 'NARRAÇÃO · PAUSADA';
     $('p-location').textContent = !s.started ? 'Nosso show.' : `${String(s.act + 1).padStart(2, '0')} / ${C.acts[s.act].title}${s.act === 1 ? ` · tela ${s.page + 1} de ${C.manualPages.length}` : s.act === 3 ? ` · ${s.page + 1} de ${C.finale.pages.length}` : ''}`;
     $('p-clock').textContent = `${timecode(s.time)} / ${timecode(C.clip.duration)}`;
     $('p-clock').hidden = s.act !== 2;
@@ -531,10 +568,34 @@
     $('p-mute').setAttribute('aria-label', s.muted ? 'Ativar som' : 'Silenciar som');
   }
 
+  function renderNarrator(s) {
+    const card = $('p-narrator'); if (!card) return;
+    const state = narration?.getState(); card.hidden = !s.started || s.act === 2 || !state?.speaker;
+    if (card.hidden) return;
+    const image = $('p-narrator-image'), source = localMedia(state.speaker.image);
+    if (image) { if (image.getAttribute?.('src') !== source) image.src = source; image.style.objectPosition = state.speaker.position || '50% 50%'; }
+    card.style.setProperty('--narrator-photo-scale', Math.min(3, Math.max(1, Number(state.speaker.zoom) || 1)));
+    card.style.setProperty('--narrator-photo-origin', /^\d+(?:\.\d+)?% \d+(?:\.\d+)?%$/.test(state.speaker.origin || '') ? state.speaker.origin : '50% 30%');
+    card.style.setProperty('--narrator-level', state.level || 0); card.dataset.speaking = String(state.speaking);
+    card.dataset.state = state.error ? 'error' : state.playing ? 'playing' : 'paused';
+    if ($('p-narrator-name')) $('p-narrator-name').textContent = state.speaker.name || '';
+    if ($('p-narrator-caption')) $('p-narrator-caption').textContent = state.caption;
+    if ($('p-narrator-status')) $('p-narrator-status').textContent = state.error ? 'Áudio pausado · retome para tentar' : state.finished ? 'Narração concluída' : state.starting || state.buffering ? 'Preparando narração' : state.playing ? 'Narração' : 'Narração pausada';
+  }
+
   function toggle() {
     captureTime();
-    if (!flow.state.started) { action(() => flow.start()); return; }
+    if (!flow.state.started) { action(() => flow.start(), { narrationPlay: true }); return; }
     if (flow.state.act === 2) action(() => flow.toggle());
+    else if (narration?.enabled) {
+      const state = narration.getState();
+      if (state.playing || state.starting || (starsBridge || finaleBridge || finaleNarrationPending) && !motionPaused) { narration.pause(); phaseBase = phaseTime(); phaseAnchor = performance.now(); motionPaused = true; }
+      else if (!state.finished) {
+        phaseBase = phaseTime(); phaseAnchor = performance.now(); motionPaused = false;
+        if (!finaleNarrationPending && !finaleBridge) { if (!state.key) selectNarration(flow.snapshot()); narration.play(); }
+      }
+      render(performance.now()); showControls();
+    }
     else { phaseBase = phaseTime(); phaseAnchor = performance.now(); motionPaused = !motionPaused; render(performance.now()); }
   }
   function showControls() { controlsUntil = performance.now() + 3200; $('p-app').classList.add('controls-visible'); }
@@ -553,6 +614,7 @@
   function pauseForEditor() {
     const previousAct = flow.state.act;
     captureTime(false); flow.pause(); stopSound();
+    narration?.pause();
     phaseBase = previousAct !== flow.state.act && flow.state.act !== 2 ? 3 : phaseTime(); phaseAnchor = performance.now(); motionPaused = true;
     render(performance.now());
   }
@@ -607,17 +669,19 @@
     $('p-seek').setAttribute('aria-label', `Posição da música ${C.clip.songTitle || ''}`.trim());
     document.querySelectorAll('button[data-act]').forEach((button, index) => {
       const label = button.querySelector('b'); if (label) label.textContent = C.acts[index].title.toUpperCase();
+      if (narration?.enabled && index !== 2) { const mode = button.querySelector('small'); if (mode) mode.textContent = 'NARRADO'; }
     });
+    if (narration?.enabled) { const note = document.querySelector?.('.p-console-note'); if (note) note.textContent = 'Apresentação automática · Use os controles para pausar ou navegar'; }
     if (typeof document.title === 'string') document.title = `${C.title} — ${C.year}`;
   }
 
-  $('p-start').addEventListener('click', () => action(() => flow.start()));
-  $('p-prev').addEventListener('click', () => action(() => flow.previous()));
-  $('p-next').addEventListener('click', () => action(() => flow.next(), { transition: 'advance' }));
-  $('p-restart').addEventListener('click', () => action(() => flow.restart()));
+  $('p-start').addEventListener('click', () => action(() => flow.start(), { narrationPlay: true }));
+  $('p-prev').addEventListener('click', () => action(() => flow.previous(), { narrationContinue: true }));
+  $('p-next').addEventListener('click', () => action(() => flow.next(), { transition: 'advance', narrationContinue: true }));
+  $('p-restart').addEventListener('click', () => action(() => flow.restart(), { narrationPlay: true, restart: true }));
   $('p-play').addEventListener('click', toggle);
   $('p-fullscreen').addEventListener('click', fullscreen);
-  $('p-mute').addEventListener('click', () => { flow.state.muted = !flow.state.muted; guide.setMuted(flow.state.muted); if (track) track.muted = flow.state.muted; render(performance.now()); });
+  $('p-mute').addEventListener('click', () => { flow.state.muted = !flow.state.muted; guide.setMuted(flow.state.muted); narration?.setMuted(flow.state.muted); if (track) track.muted = flow.state.muted; render(performance.now()); });
   $('p-seek').addEventListener('input', event => {
     const destination = Number(event.currentTarget.value);
     action(() => flow.seek(destination));
@@ -628,7 +692,8 @@
   document.addEventListener('pointercancel', releaseSeekPointer);
   window.addEventListener('blur', releaseSeekPointer);
   $('p-clipskip')?.addEventListener('click', () => action(() => flow.finishClip(), { transition: 'finish', capture: false }));
-  document.querySelectorAll('button[data-act]').forEach(button => button.addEventListener('click', () => action(() => flow.goAct(Number(button.dataset.act)))));
+  const navigateAct = index => action(() => flow.goAct(index, narration?.enabled ? { play: false } : {}));
+  document.querySelectorAll('button[data-act]').forEach(button => button.addEventListener('click', () => navigateAct(Number(button.dataset.act))));
   $('p-app').addEventListener('pointermove', showControls, { passive: true });
   $('p-app').addEventListener('pointerdown', showControls, { passive: true });
   $('p-app').addEventListener('focusin', showControls);
@@ -638,9 +703,9 @@
     showControls();
     if (event.target.matches('input,textarea,select,[contenteditable]')) return;
     if (event.code === 'Space') { if (event.target.matches('button,a')) return; event.preventDefault(); toggle(); }
-    else if (event.key === 'ArrowRight') { event.preventDefault(); action(() => flow.next(), { transition: 'advance' }); }
-    else if (event.key === 'ArrowLeft') { event.preventDefault(); action(() => flow.previous()); }
-    else if (event.key.toLowerCase() === 'r') action(() => flow.restart());
+    else if (event.key === 'ArrowRight') { event.preventDefault(); action(() => flow.next(), { transition: 'advance', narrationContinue: true }); }
+    else if (event.key === 'ArrowLeft') { event.preventDefault(); action(() => flow.previous(), { narrationContinue: true }); }
+    else if (event.key.toLowerCase() === 'r') action(() => flow.restart(), { narrationPlay: true, restart: true });
     else if (event.key.toLowerCase() === 'f') fullscreen();
     showControls();
   });
@@ -649,6 +714,7 @@
     if (document.hidden && flow.state.started) {
       captureTime();
       if (flow.state.act === 2) { flow.pause(); stopSound(); }
+      narration?.pause();
       if (!motionPaused) { phaseBase = phaseTime(); phaseAnchor = performance.now(); motionPaused = true; }
       notify('Pausado ao sair da aba. Retome quando estiver pronto.');
       render(performance.now());
@@ -658,8 +724,8 @@
 
   // Diagnóstico público da própria proposta; não contém dados internos.
   window.RHProposal = {
-    getState: () => ({ ...flow.snapshot(), motionPaused, startingAudio, audioFailed, audioSource: track ? 'local' : 'guide', guideRunning: guide.running, activeVoices: guide.nodes.size, performance: { frames, meanFrameMs: frames ? frameMs / frames : 0 } }),
-    goAct: index => action(() => flow.goAct(index)),
+    getState: () => ({ ...flow.snapshot(), motionPaused, startingAudio, audioFailed, narration: narration?.getState() || null, audioSource: track ? 'local' : 'guide', guideRunning: guide.running, activeVoices: guide.nodes.size, performance: { frames, meanFrameMs: frames ? frameMs / frames : 0 } }),
+    goAct: navigateAct,
     pause: pauseForEditor,
     goTo: previewTarget,
     seek: time => action(() => flow.seek(time))
@@ -682,6 +748,7 @@
   resize(); render(performance.now());
   function frame(now) {
     if (!document.hidden) {
+      narration?.tick();
       if (flow.state.act === 2 && flow.state.playing) { frames++; frameMs += now - previousFrame; }
       captureTime(); render(now);
     }

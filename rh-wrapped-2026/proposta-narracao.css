@@ -1,0 +1,223 @@
+/*
+ * Credencial flutuante da narração, sem alterar palco, fotos ou conteúdo salvo.
+ * A voz controla hidden, data-speaking, data-state e --narrator-level (0..1).
+ */
+
+.p-app #p-stage #p-narrator {
+  --narrator-level: 0;
+  --narrator-accent: var(--show-accent, var(--acid, #e4ef77));
+
+  position: absolute;
+  left: 1380px;
+  top: 130px;
+  z-index: 60;
+  width: 470px;
+  height: 184px;
+  padding: 18px;
+  border: 1px solid #fff6e82b;
+  border-radius: 24px 24px 24px 7px;
+  color: #fff8ed;
+  background: linear-gradient(130deg, #162031f2, #0e1922ed);
+  box-shadow:
+    0 15px 36px #070d1c3d,
+    inset 0 1px 0 #fff6e814;
+  pointer-events: none;
+  isolation: isolate;
+}
+
+.p-app #p-stage #p-narrator::after {
+  content: "";
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 9px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--narrator-accent), transparent 80%);
+  opacity: 0.25;
+}
+
+.p-app #p-stage .p-narrator-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 70px;
+}
+
+.p-app #p-stage .p-narrator-avatar {
+  position: relative;
+  flex: 0 0 70px;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  isolation: isolate;
+}
+
+.p-app #p-stage .p-narrator-avatar::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  z-index: -1;
+  border: 2px solid var(--narrator-accent);
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0.98);
+  transition:
+    opacity 120ms ease-out,
+    transform 110ms linear;
+}
+
+.p-app #p-stage #p-narrator[data-speaking="true"] .p-narrator-avatar::before {
+  opacity: calc(0.28 + var(--narrator-level) * 0.5);
+  transform: scale(calc(1 + var(--narrator-level) * 0.11));
+}
+
+.p-app #p-stage .p-narrator-avatar-clip {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid #fff6e84d;
+  border-radius: 50%;
+  background: #263742;
+}
+
+.p-app #p-stage .p-narrator-avatar-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--narrator-accent);
+  font: 400 31px/1 Arial, Helvetica, sans-serif;
+}
+
+.p-app #p-stage #p-narrator-image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 50%;
+  filter: none;
+  transform: scale(var(--narrator-photo-scale, 1));
+  transform-origin: var(--narrator-photo-origin, 50% 30%);
+}
+
+.p-app #p-stage #p-narrator-image:not([src]) {
+  visibility: hidden;
+}
+
+.p-app #p-stage .p-narrator-meta {
+  display: flex;
+  justify-content: center;
+  flex-direction: column;
+  min-width: 0;
+  height: 70px;
+}
+
+.p-app #p-stage .p-narrator-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #e6dfd1;
+  font: 700 11px/1.1 Arial, Helvetica, sans-serif;
+  letter-spacing: 2.1px;
+}
+
+.p-app #p-stage .p-narrator-label::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #fff8ed55;
+}
+
+.p-app #p-stage #p-narrator[data-speaking="true"] .p-narrator-label::before {
+  background: var(--narrator-accent);
+}
+
+.p-app #p-stage #p-narrator-name {
+  display: block;
+  margin-top: 6px;
+  color: #fff8ed;
+  font: 800 23px/1.1 Arial, Helvetica, sans-serif;
+  letter-spacing: -0.4px;
+  white-space: nowrap;
+}
+
+.p-app #p-stage #p-narrator-status {
+  display: block;
+  margin-top: 4px;
+  overflow: hidden;
+  color: #d3d0c9;
+  font: 600 11px/1.1 Arial, Helvetica, sans-serif;
+  letter-spacing: 0.4px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.p-app #p-stage #p-narrator-status:empty {
+  display: none;
+}
+
+.p-app #p-stage #p-narrator-caption {
+  display: -webkit-box;
+  margin: 12px 0 0;
+  padding: 0;
+  max-height: 2.36em;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: #fff8ed;
+  font: 600 22px/1.18 Arial, Helvetica, sans-serif;
+  letter-spacing: -0.15px;
+  text-wrap: balance;
+  overflow-wrap: normal;
+  word-break: normal;
+  white-space: normal;
+}
+
+.p-app #p-stage #p-narrator-caption:empty {
+  display: none;
+}
+
+.p-app #p-stage #p-narrator[data-state="paused"] .p-narrator-avatar::before,
+.p-app #p-stage #p-narrator[data-state="error"] .p-narrator-avatar::before {
+  opacity: 0;
+  transform: scale(1);
+}
+
+.p-app #p-stage #p-narrator[data-state="error"] #p-narrator-status {
+  color: #ffc1d6;
+}
+
+/* Proteção visual adicional: a música do Ato 3 ocupa o palco sem o card. */
+.p-app #p-stage[data-act="clip"] #p-narrator {
+  display: none !important;
+}
+
+@supports (backdrop-filter: blur(1px)) {
+  .p-app #p-stage #p-narrator {
+    background: linear-gradient(130deg, #162031d9, #0e1922e6);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p-app #p-stage .p-narrator-avatar::before {
+    transition: none;
+  }
+
+  .p-app #p-stage #p-narrator[data-speaking="true"] .p-narrator-avatar::before {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+
+  .p-app #p-stage #p-narrator[data-state="paused"] .p-narrator-avatar::before,
+  .p-app #p-stage #p-narrator[data-state="error"] .p-narrator-avatar::before {
+    opacity: 0;
+  }
+}

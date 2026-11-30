@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="proposta-fotos.css?v=ba74bcca2c97">
   <link rel="stylesheet" href="proposta-encerramento.css?v=fc39e32269cc">
   <link rel="stylesheet" href="proposta-estrelas.css?v=26e5c7500f87">
+  <link rel="stylesheet" href="proposta-narracao.css?v=85e471ad86fc">
   <link rel="stylesheet" href="proposta-marca.css?v=1370e34f2967">
   <link rel="stylesheet" href="proposta-editor.css?v=6a9c61621287">
   <link rel="stylesheet" href="proposta-firebase.css?v=fba4c547434f">
@@ -30,7 +31,9 @@
   <script src="content/firebase-config.js?v=417083a425e9" defer></script>
   <script src="js/proposal-firebase.js?v=816b83788e0d" defer></script>
   <script src="js/proposal-editor.js?v=e3c0f2739ccc" defer></script>
-  <script src="js/proposal.js?v=3be3df14532c" defer></script>
+  <script src="content/narration.js?v=cc8288de1a7b" defer></script>
+  <script src="js/proposal-narration.js?v=712076eb232e" defer></script>
+  <script src="js/proposal.js?v=c58b2ce6cdcb" defer></script>
 </head>
 <body>
   <main id="p-app" class="app p-app">
@@ -132,6 +135,10 @@
           <div class="p-intro-bottom"><span>01 ABERTURA <b>→</b> 02 ESTRELAS <b>→</b> 03 HITS <b>→</b> 04 ENCERRAMENTO</span></div>
           <div class="p-intro-disclaimer"><b>UM ANO ESPECIAL</b><span>Música, letra, grandes números e 100 fotos recebidos. Nomes e retratos do time a completar.</span></div>
         </section>
+        <aside id="p-narrator" class="p-narrator" aria-label="Narração" data-speaking="false" hidden>
+          <div class="p-narrator-header"><div class="p-narrator-avatar"><div class="p-narrator-avatar-clip"><span class="p-narrator-avatar-fallback" aria-hidden="true">♪</span><img id="p-narrator-image" alt="" width="70" height="70" decoding="async"></div></div><div class="p-narrator-meta"><span class="p-narrator-label">NARRAÇÃO</span><strong id="p-narrator-name"></strong><span id="p-narrator-status" aria-live="off"></span></div></div>
+          <p id="p-narrator-caption" aria-live="off"></p>
+        </aside>
         <span class="p-prototype-tag">#NossoShow2026</span>
       </div>
     </div>
