@@ -19,5 +19,5 @@
 .p-outro-final-record .vinyl-label{background:var(--pink)}.p-outro-final-record .vinyl-label span{font-size:38px}.p-outro-final-record .vinyl-label b{font-size:50px}
 .p-outro-final-star{position:absolute;right:160px;top:100px;font-size:280px;line-height:1;color:var(--pink);z-index:1}
 .p-outro-final-lights{position:absolute;inset:0;background:conic-gradient(from 210deg at 70% 100%,transparent 0 20deg,#b2f4f011 22deg 37deg,transparent 40deg 67deg,#e9fc8d12 70deg 83deg,transparent 88deg);pointer-events:none;z-index:0}
-.p-outro-left,.p-outro-right{z-index:8;background:repeating-linear-gradient(90deg,#081d27 0,#153845 32px,#0a2430 65px)}
+.p-outro-left,.p-outro-right{z-index:20;background:repeating-linear-gradient(90deg,#081d27 0,#153845 32px,#0a2430 65px)}
 .p-stars-sticker{display:none!important}.p-stars-header h1{max-width:850px;font-size:92px}
