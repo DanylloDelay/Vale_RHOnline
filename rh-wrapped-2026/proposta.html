@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="proposta-legendas.css?v=162e6525398b">
   <link rel="stylesheet" href="proposta-fotos.css?v=ba74bcca2c97">
   <link rel="stylesheet" href="proposta-encerramento.css?v=fc39e32269cc">
+  <link rel="stylesheet" href="proposta-estrelas.css?v=26e5c7500f87">
   <link rel="stylesheet" href="proposta-marca.css?v=1370e34f2967">
   <link rel="stylesheet" href="proposta-editor.css?v=6a9c61621287">
   <link rel="stylesheet" href="proposta-firebase.css?v=fba4c547434f">
@@ -23,13 +24,13 @@
   <script src="content/proposal.js?v=eaf406a4523b" defer></script>
   <script src="js/proposal-flow.js?v=53821a6b4bf8" defer></script>
   <script src="js/proposal-lyrics.js?v=0ea5243cd057" defer></script>
-  <script src="content/published-project.js?v=a4747914990e" defer></script>
+  <script src="content/published-project.js?v=afae058246a5" defer></script>
   <script src="js/proposal-workspace.js?v=c28b46542474" defer></script>
   <script src="vendor/firebase-sdk.js?v=5ebf502fb097" defer></script>
   <script src="content/firebase-config.js?v=417083a425e9" defer></script>
   <script src="js/proposal-firebase.js?v=816b83788e0d" defer></script>
   <script src="js/proposal-editor.js?v=e3c0f2739ccc" defer></script>
-  <script src="js/proposal.js?v=e77e1c65eab2" defer></script>
+  <script src="js/proposal.js?v=3be3df14532c" defer></script>
 </head>
 <body>
   <main id="p-app" class="app p-app">
@@ -97,6 +98,13 @@
         </div>
 
         <div id="p-transition-disc" class="p-transition-disc" aria-hidden="true"><div></div></div>
+        <div id="p-stars-handoff" class="p-stars-handoff" aria-hidden="true" hidden>
+          <div class="p-stars-cover"></div>
+          <div class="p-stars-beam-left"></div>
+          <div class="p-stars-beam-right"></div>
+          <div class="p-stars-emblem" aria-hidden="true"><div class="p-stars-emblem-label"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 62 35 96 37 70 59 79 92 50 73 21 92 30 59 4 37 38 35Z"></path></svg><span>NOSSO<br>LINE-UP</span></div></div>
+          <div class="p-stars-copy"><p class="p-stars-pre">AGORA, NO PALCO</p><h2><span>NOSSAS</span><strong>ESTRELAS</strong></h2><p class="p-stars-sub">QUEM FAZ ACONTECER.</p></div>
+        </div>
         <div id="p-act-handoff" class="p-act-handoff" aria-hidden="true" hidden>
           <div class="p-handoff-left"></div>
           <div class="p-handoff-right"></div>

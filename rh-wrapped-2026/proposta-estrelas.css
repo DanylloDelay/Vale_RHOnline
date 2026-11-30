@@ -1,0 +1,229 @@
+/*
+ * Anúncio do Ato 2. O relógio da apresentação controla os 4,2 segundos.
+ * A capa, os holofotes, o disco e o texto não têm animações independentes.
+ */
+
+#p-stars-handoff {
+  --stars-ivory: #fff6e8;
+  --stars-yellow: #eff69a;
+  --stars-pink: #ed8eaf;
+
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
+  color: var(--stars-ivory);
+}
+
+#p-stars-handoff .p-stars-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse at 83% 18%, #c1336d66, transparent 58%),
+    radial-gradient(ellipse at 11% 96%, #7838a870, transparent 60%),
+    repeating-linear-gradient(0deg, #ffffff03 0 1px, transparent 1px 5px),
+    linear-gradient(112deg, #351169, #421c63 55%, #8d153f);
+  will-change: opacity;
+}
+
+#p-stars-handoff .p-stars-cover::before {
+  content: "";
+  position: absolute;
+  left: -340px;
+  top: 460px;
+  width: 1250px;
+  height: 1250px;
+  border: 55px solid #eff69a0c;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 34px #eff69a05,
+    0 0 0 47px #eff69a06,
+    0 0 0 95px #eff69a04;
+}
+
+#p-stars-handoff .p-stars-cover::after {
+  content: "";
+  position: absolute;
+  left: 1290px;
+  top: 178px;
+  width: 470px;
+  height: 735px;
+  border: 2px solid #fff6e826;
+  border-radius: 28px;
+  box-shadow:
+    18px 18px 0 #fff6e807,
+    inset 0 0 0 17px #fff6e805;
+  transform: rotate(9deg);
+}
+
+#p-stars-handoff .p-stars-beam-left,
+#p-stars-handoff .p-stars-beam-right {
+  position: absolute;
+  top: -160px;
+  z-index: 1;
+  width: 720px;
+  height: 1400px;
+  opacity: 0;
+  clip-path: polygon(48% 0, 52% 0, 100% 100%, 0 100%);
+  transform-origin: 50% 0;
+  filter: blur(9px);
+  will-change: transform, opacity;
+}
+
+#p-stars-handoff .p-stars-beam-left {
+  left: 180px;
+  background: linear-gradient(180deg, #fff6e846, #eff69a17 45%, transparent 96%);
+}
+
+#p-stars-handoff .p-stars-beam-right {
+  left: 1050px;
+  background: linear-gradient(180deg, #f7bfdc42, #ed8eaf1a 45%, transparent 96%);
+}
+
+/* Vinil com estrela e selo: centro ancorado para o transform do runtime. */
+#p-stars-handoff .p-stars-emblem {
+  position: absolute;
+  left: 1540px;
+  top: 540px;
+  z-index: 3;
+  width: 430px;
+  height: 430px;
+  border: 3px solid #94a19f;
+  border-radius: 50%;
+  opacity: 0;
+  background:
+    conic-gradient(
+      from 24deg,
+      transparent 0deg,
+      #f4fff82b 26deg,
+      transparent 50deg,
+      transparent 144deg,
+      #c2e7df20 177deg,
+      transparent 204deg
+    ),
+    repeating-radial-gradient(circle, #273336 0 2px, #0c171c 3px 5px, #354044 6px, #121d22 7px 9px);
+  box-shadow:
+    0 24px 65px #130c2b88,
+    inset 0 0 0 12px #00000055,
+    0 0 0 17px #fff6e80b;
+  transform: translate(-50%, -50%) scale(0.82) rotate(-14deg);
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+#p-stars-handoff .p-stars-emblem::before {
+  content: "";
+  position: absolute;
+  inset: -33px;
+  border: 1px solid #eff69a40;
+  border-radius: 50%;
+  box-shadow: 0 0 0 13px #eff69a08;
+}
+
+#p-stars-handoff .p-stars-emblem-label {
+  position: absolute;
+  inset: 27%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: 50%;
+  color: #192c35;
+  background: var(--stars-yellow);
+  box-shadow:
+    0 0 0 5px #36464a,
+    0 0 0 7px #eff69a60;
+  text-align: center;
+}
+
+#p-stars-handoff .p-stars-emblem-label svg {
+  display: block;
+  width: 94px;
+  height: 94px;
+  fill: currentColor;
+}
+
+#p-stars-handoff .p-stars-emblem-label span {
+  display: block;
+  font: 800 16px/1.04 Arial, Helvetica, sans-serif;
+  letter-spacing: 1.5px;
+}
+
+/* Título grande em duas linhas, com área livre até o disco da direita. */
+#p-stars-handoff .p-stars-copy {
+  position: absolute;
+  left: 130px;
+  top: 310px;
+  z-index: 4;
+  width: 1130px;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+#p-stars-handoff .p-stars-pre {
+  margin: 0 0 30px;
+  color: var(--stars-ivory);
+  font: 700 26px/1.1 Arial, Helvetica, sans-serif;
+  letter-spacing: 5px;
+}
+
+#p-stars-handoff .p-stars-copy h2 {
+  margin: 0;
+  color: var(--stars-ivory);
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: 900;
+  text-shadow: 6px 9px 0 #1b0d3545;
+}
+
+#p-stars-handoff .p-stars-copy h2 span {
+  display: block;
+  font-size: 164px;
+  line-height: 0.87;
+  letter-spacing: -7px;
+}
+
+#p-stars-handoff .p-stars-copy h2 strong {
+  display: block;
+  color: var(--stars-yellow);
+  font-size: 182px;
+  font-weight: 900;
+  line-height: 0.87;
+  letter-spacing: -9px;
+}
+
+#p-stars-handoff .p-stars-sub {
+  display: inline-block;
+  margin: 32px 0 0;
+  padding: 13px 22px;
+  border: 1px solid #fff6e84d;
+  border-radius: 4px;
+  color: #351a49;
+  background: var(--stars-pink);
+  font: 800 25px/1 Arial, Helvetica, sans-serif;
+  letter-spacing: 2.5px;
+  transform: rotate(-1.2deg);
+}
+
+/* As assinaturas do show permanecem acima das passagens, nas mesmas posições. */
+.p-app #p-stage[data-handoff]:not([data-handoff=""]) > .p-stage-topline,
+.p-app #p-stage[data-handoff]:not([data-handoff=""]) > .p-prototype-tag {
+  z-index: 50;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #p-stars-handoff .p-stars-cover,
+  #p-stars-handoff .p-stars-beam-left,
+  #p-stars-handoff .p-stars-beam-right,
+  #p-stars-handoff .p-stars-emblem,
+  #p-stars-handoff .p-stars-copy {
+    will-change: auto;
+    animation: none;
+    transition: none;
+  }
+}

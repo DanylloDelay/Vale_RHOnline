@@ -99,12 +99,23 @@
   let phaseBase = 0, phaseAnchor = performance.now();
   let motionPaused = false, renderKey = '', cueIndex = -1, noticeUntil = 0, controlsUntil = 0;
   let transitionAt = -10000, previousFrame = performance.now(), frames = 0, frameMs = 0;
+  const STARS_HANDOFF_DURATION = 4.2, STARS_REVEAL_AT = 2.55;
+  const FINALE_HANDOFF_DURATION = 4.6, FINALE_REVEAL_AT = 2.7;
+  let starsBridge = false, starsIntroDelay = 0, starsOpeningTime = 0;
   let finaleBridge = false, finaleBridgeCovered = false, finaleIntroDelay = 0;
   const scenes = ['opening', 'stars', 'clip', 'finale'].map(id => $('p-' + id));
   const opacity = (element, value) => { if (element) element.style.opacity = clamp(value); };
   const transform = (element, value) => { if (element) element.style.transform = value; };
   const phaseTime = () => phaseBase + (motionPaused ? 0 : (performance.now() - phaseAnchor) / 1000);
   const resetPhase = () => { phaseBase = 0; phaseAnchor = performance.now(); motionPaused = false; };
+  function cancelBridges() {
+    starsBridge = false; starsIntroDelay = 0;
+    finaleBridge = false; finaleBridgeCovered = false; finaleIntroDelay = 0;
+  }
+  function startFinaleBridge(enabled = true) {
+    cancelBridges(); finaleBridge = enabled && !reduced;
+    finaleIntroDelay = finaleBridge ? FINALE_REVEAL_AT : 0;
+  }
 
   function notify(message) { $('p-status').textContent = message; $('p-status').classList.add('visible'); noticeUntil = performance.now() + 4500; }
   function stopSound() { soundSequence++; pendingSeek = null; guide.stop(); if (track) track.pause(); startingAudio = false; }
@@ -169,7 +180,7 @@
     }
   }
 
-  function captureTime() {
+  function captureTime(allowBridge = true) {
     const s = flow.snapshot();
     if (s.act !== 2 || !s.playing || startingAudio) return;
     let time;
@@ -188,23 +199,29 @@
     const next = flow.setTime(time);
     if (next.act !== 2) {
       stopSound(); resetPhase(); renderKey = ''; transitionAt = performance.now();
-      finaleBridge = next.act === 3 && !reduced;
-      finaleBridgeCovered = false; finaleIntroDelay = finaleBridge ? 1.55 : 0;
+      startFinaleBridge(allowBridge && next.act === 3);
     }
   }
 
-  function action(callback) {
-    captureTime();
-    const before = flow.snapshot(); callback();
+  function action(callback, options = {}) {
+    if (options.capture !== false) captureTime();
+    const before = flow.snapshot(), beforePhase = phaseTime();
+    const wasBridging = starsBridge || finaleBridge;
+    callback();
     const after = flow.snapshot();
+    // Navegação manual cancela uma passagem em andamento. Saltos e prévias não a reiniciam.
+    cancelBridges();
     // Uma busca manual deve mostrar o destino inteiro, inclusive se o salto
     // cruzar uma fronteira por poucos milissegundos com a música pausada.
     if (before.act === 2 && after.act === 2 && before.time !== after.time) gallery?.clear();
     if (before.act !== after.act || before.page !== after.page || !before.started) {
       resetPhase(); transitionAt = performance.now(); renderKey = '';
-      finaleBridge = before.act === 2 && after.act === 3 && !reduced;
-      finaleBridgeCovered = false; finaleIntroDelay = finaleBridge ? 1.55 : 0;
     }
+    if (!wasBridging && !reduced && options.transition === 'advance' && before.started && before.act === 0 && after.act === 1 && after.page === 0) {
+      starsBridge = true; starsIntroDelay = STARS_REVEAL_AT;
+      starsOpeningTime = Math.min(beforePhase, 5.6 + C.areaWords.length * 1.6);
+    }
+    if (!wasBridging && ['advance', 'finish'].includes(options.transition) && before.act === 2 && after.act === 3) startFinaleBridge();
     if (before.act !== after.act || before.time !== after.time || before.playing !== after.playing) syncSound();
     render(performance.now()); showControls();
   }
@@ -391,20 +408,43 @@
   function render(now) {
     const s = flow.snapshot();
     const handoffTime = phaseTime();
-    const handoffActive = finaleBridge && s.started && s.act === 3 && s.page === 0 && handoffTime < 2.65;
-    const holdClip = handoffActive && handoffTime < 0.82;
+    const starsHandoffActive = starsBridge && s.started && s.act === 1 && s.page === 0 && handoffTime < STARS_HANDOFF_DURATION;
+    const holdOpening = starsHandoffActive && handoffTime < STARS_REVEAL_AT;
+    const starsHandoff = $('p-stars-handoff');
+    if (starsHandoff) {
+      starsHandoff.hidden = !starsHandoffActive;
+      if (starsHandoffActive) {
+        const arrive = smooth(handoffTime / 0.8), reveal = smooth((handoffTime - STARS_REVEAL_AT) / (STARS_HANDOFF_DURATION - STARS_REVEAL_AT));
+        opacity(starsHandoff.querySelector('.p-stars-cover'), arrive * (1 - reveal));
+        const light = ease((handoffTime - 0.2) / 0.8) * (1 - smooth((handoffTime - 2.55) / 1.15));
+        opacity(starsHandoff.querySelector('.p-stars-beam-left'), light * 0.7);
+        opacity(starsHandoff.querySelector('.p-stars-beam-right'), light * 0.65);
+        transform(starsHandoff.querySelector('.p-stars-beam-left'), `translateX(${-100 + arrive * 100 - reveal * 80}px) rotate(${-24 + arrive * 12 - reveal * 6}deg)`);
+        transform(starsHandoff.querySelector('.p-stars-beam-right'), `translateX(${100 - arrive * 100 + reveal * 80}px) rotate(${24 - arrive * 12 + reveal * 6}deg)`);
+        const emblemIn = ease((handoffTime - 0.18) / 0.7), emblemOut = smooth((handoffTime - 2.6) / 1.1);
+        opacity(starsHandoff.querySelector('.p-stars-emblem'), emblemIn * (1 - emblemOut));
+        transform(starsHandoff.querySelector('.p-stars-emblem'), `translate(-50%,-50%) scale(${0.68 + emblemIn * 0.32 + emblemOut * 0.18}) rotate(${-26 + emblemIn * 26 + handoffTime * 9}deg)`);
+        const copyIn = smooth((handoffTime - 0.45) / 0.55), copyOut = smooth((handoffTime - 2.45) / 0.8);
+        opacity(starsHandoff.querySelector('.p-stars-copy'), copyIn * (1 - copyOut));
+        transform(starsHandoff.querySelector('.p-stars-copy'), `translateY(${(1 - copyIn) * 72 - copyOut * 42}px)`);
+      }
+    }
+    // O atraso da entrada permanece após o overlay; não se reinicia o relógio no último frame.
+    if (starsBridge && !starsHandoffActive) starsBridge = false;
+    const handoffActive = finaleBridge && s.started && s.act === 3 && s.page === 0 && handoffTime < FINALE_HANDOFF_DURATION;
+    const holdClip = handoffActive && handoffTime < 1.05;
     const handoff = $('p-act-handoff');
     if (handoff) {
       handoff.hidden = !handoffActive;
       if (handoffActive) {
-        const cover = smooth(handoffTime / 0.78) * (1 - smooth((handoffTime - 1.55) / 1.05));
+        const cover = smooth(handoffTime / 1.02) * (1 - smooth((handoffTime - FINALE_REVEAL_AT) / 1.85));
         transform(handoff.querySelector('.p-handoff-left'), `translateX(${-105 * (1 - cover)}%)`);
         transform(handoff.querySelector('.p-handoff-right'), `translateX(${105 * (1 - cover)}%)`);
-        const enter = ease((handoffTime - 0.18) / 0.5), leave = smooth((handoffTime - 1.5) / 0.65);
+        const enter = ease((handoffTime - 0.25) / 0.75), leave = smooth((handoffTime - 2.8) / 1.05);
         const vinyl = handoff.querySelector('.p-handoff-record');
         opacity(vinyl, enter * (1 - leave));
         transform(vinyl, `translate(-50%,-50%) scale(${0.72 + enter * 0.28 + leave * 0.08}) rotate(${-22 + enter * 22 + handoffTime * 9}deg)`);
-        opacity(handoff.querySelector('.p-handoff-copy'), smooth((handoffTime - 0.46) / 0.25) * (1 - smooth((handoffTime - 1.45) / 0.38)));
+        opacity(handoff.querySelector('.p-handoff-copy'), smooth((handoffTime - 0.65) / 0.4) * (1 - smooth((handoffTime - 2.7) / 0.75)));
       }
     }
     if (finaleBridge && !holdClip && !finaleBridgeCovered) {
@@ -413,7 +453,7 @@
     if (finaleBridge && !handoffActive) finaleBridge = false;
     $('p-intro').hidden = s.started;
     scenes.forEach((scene, index) => {
-      const visible = s.started && (holdClip ? index === 2 : index === s.act);
+      const visible = s.started && index === (holdOpening ? 0 : holdClip ? 2 : s.act);
       scene.hidden = !visible; scene.classList.toggle('is-active', visible); scene.setAttribute('aria-hidden', String(scene.hidden));
     });
     const key = `${s.act}:${s.page}`;
@@ -432,8 +472,8 @@
         $('p-finale').dataset.page = s.page;
       }
     }
-    if (s.started && s.act === 0) animateOpening(Math.min(phaseTime(), 5.6 + C.areaWords.length * 1.6));
-    if (s.started && s.act === 1) animateStars(phaseTime());
+    if (s.started && (s.act === 0 || holdOpening)) animateOpening(holdOpening ? starsOpeningTime : Math.min(phaseTime(), 5.6 + C.areaWords.length * 1.6));
+    if (s.started && s.act === 1) animateStars(Math.max(0, phaseTime() - starsIntroDelay));
     if (s.started && s.act === 2) animateClip(s.time);
     else $('p-curtain').hidden = true;
     if (s.started && s.act === 3) {
@@ -445,10 +485,10 @@
       ? (s.time - C.clip.cues[flow.cueAt(s.time)].start) / 1.1
       : phaseTime() / 0.9;
     const disc = $('p-transition-disc');
-    opacity(disc, handoffActive || reduced || !s.started || (s.act === 2 && (flow.cueAt(s.time) === 0 || C.clip.cues[flow.cueAt(s.time)].kind === 'gallery')) ? 0 : Math.sin(clamp(transition) * Math.PI) * 0.18);
+    opacity(disc, starsHandoffActive || handoffActive || reduced || !s.started || (s.act === 2 && (flow.cueAt(s.time) === 0 || C.clip.cues[flow.cueAt(s.time)].kind === 'gallery')) ? 0 : Math.sin(clamp(transition) * Math.PI) * 0.18);
     transform(disc, `translate(-50%,-50%) scale(${1 + clamp(transition) * 26}) rotate(${clamp(transition) * 90}deg)`);
-    $('p-stage').dataset.act = holdClip ? C.acts[2].id : C.acts[s.act].id;
-    $('p-stage').dataset.handoff = handoffActive ? (holdClip ? 'closing' : 'revealing') : '';
+    $('p-stage').dataset.act = C.acts[holdOpening ? 0 : holdClip ? 2 : s.act].id;
+    $('p-stage').dataset.handoff = starsHandoffActive ? (holdOpening ? 'stars-covering' : 'stars-revealing') : handoffActive ? (holdClip ? 'closing' : 'revealing') : '';
     $('p-stage').dataset.cueId = C.clip.cues[flow.cueAt(s.time)].id;
     $('p-stage').dataset.page = String(s.page);
     $('p-stage').dataset.playing = String(s.playing);
@@ -492,6 +532,7 @@
   }
 
   function toggle() {
+    captureTime();
     if (!flow.state.started) { action(() => flow.start()); return; }
     if (flow.state.act === 2) action(() => flow.toggle());
     else { phaseBase = phaseTime(); phaseAnchor = performance.now(); motionPaused = !motionPaused; render(performance.now()); }
@@ -510,8 +551,9 @@
   }
 
   function pauseForEditor() {
-    captureTime(); flow.pause(); stopSound();
-    phaseBase = phaseTime(); phaseAnchor = performance.now(); motionPaused = true;
+    const previousAct = flow.state.act;
+    captureTime(false); flow.pause(); stopSound();
+    phaseBase = previousAct !== flow.state.act && flow.state.act !== 2 ? 3 : phaseTime(); phaseAnchor = performance.now(); motionPaused = true;
     render(performance.now());
   }
   function previewTarget(target = {}) {
@@ -571,7 +613,7 @@
 
   $('p-start').addEventListener('click', () => action(() => flow.start()));
   $('p-prev').addEventListener('click', () => action(() => flow.previous()));
-  $('p-next').addEventListener('click', () => action(() => flow.next()));
+  $('p-next').addEventListener('click', () => action(() => flow.next(), { transition: 'advance' }));
   $('p-restart').addEventListener('click', () => action(() => flow.restart()));
   $('p-play').addEventListener('click', toggle);
   $('p-fullscreen').addEventListener('click', fullscreen);
@@ -585,7 +627,7 @@
   document.addEventListener('pointerup', releaseSeekPointer);
   document.addEventListener('pointercancel', releaseSeekPointer);
   window.addEventListener('blur', releaseSeekPointer);
-  $('p-clipskip')?.addEventListener('click', () => action(() => flow.finishClip()));
+  $('p-clipskip')?.addEventListener('click', () => action(() => flow.finishClip(), { transition: 'finish', capture: false }));
   document.querySelectorAll('button[data-act]').forEach(button => button.addEventListener('click', () => action(() => flow.goAct(Number(button.dataset.act)))));
   $('p-app').addEventListener('pointermove', showControls, { passive: true });
   $('p-app').addEventListener('pointerdown', showControls, { passive: true });
@@ -596,7 +638,7 @@
     showControls();
     if (event.target.matches('input,textarea,select,[contenteditable]')) return;
     if (event.code === 'Space') { if (event.target.matches('button,a')) return; event.preventDefault(); toggle(); }
-    else if (event.key === 'ArrowRight') { event.preventDefault(); action(() => flow.next()); }
+    else if (event.key === 'ArrowRight') { event.preventDefault(); action(() => flow.next(), { transition: 'advance' }); }
     else if (event.key === 'ArrowLeft') { event.preventDefault(); action(() => flow.previous()); }
     else if (event.key.toLowerCase() === 'r') action(() => flow.restart());
     else if (event.key.toLowerCase() === 'f') fullscreen();
@@ -636,7 +678,7 @@
     const target = window.sessionStorage?.getItem('proposal-preview');
     if (target) { window.sessionStorage.removeItem('proposal-preview'); previewTarget(JSON.parse(target)); }
   } catch (_) { /* projeto salvo permanece acessível pela navegação */ }
-  if (track) track.addEventListener('ended', () => { if (flow.state.act === 2) action(() => flow.finishClip()); });
+  if (track) track.addEventListener('ended', () => { if (flow.state.act === 2) action(() => flow.finishClip(), { transition: 'finish', capture: false }); });
   resize(); render(performance.now());
   function frame(now) {
     if (!document.hidden) {
