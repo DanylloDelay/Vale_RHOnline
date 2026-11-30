@@ -1,0 +1,31 @@
+/* Marca branca sobre as cores do show. Screen torna o fundo preto invisível
+ * sem novos recortes ou alterações no arquivo aprovado para composição. */
+.p-app #p-stage .p-stage-topline {
+  align-items: flex-start;
+  mix-blend-mode: screen;
+}
+.p-app #p-stage .p-stage-brand,
+.p-app #p-stage .p-intro-brand {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  width: 180px;
+  height: 70px;
+  flex: 0 0 180px;
+}
+.p-app #p-stage .p-stage-brand img,
+.p-app #p-stage .p-intro-brand img {
+  display: block;
+  width: 180px;
+  height: 70px;
+  object-fit: contain;
+  object-position: right top;
+}
+.p-app #p-stage .p-intro-brand {
+  position: absolute;
+  top: 42px;
+  right: 68px;
+  z-index: 6;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
