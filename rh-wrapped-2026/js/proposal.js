@@ -688,7 +688,10 @@
     }
     else { phaseBase = phaseTime(); phaseAnchor = performance.now(); motionPaused = !motionPaused; render(performance.now()); }
   }
-  function showControls() { controlsUntil = performance.now() + 3200; $('p-app').classList.add('controls-visible'); }
+  function showControls() {
+    if (document.fullscreenElement) { controlsUntil = 0; $('p-app').classList.remove('controls-visible'); return; }
+    controlsUntil = performance.now() + 3200; $('p-app').classList.add('controls-visible');
+  }
   async function fullscreen() {
     try { if (document.fullscreenElement) await document.exitFullscreen(); else await $('p-app').requestFullscreen(); }
     catch (_) { notify('Use a opção de tela cheia do navegador.'); }
@@ -791,8 +794,9 @@
     if (window.ProposalEditor?.isOpen?.()) return;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     showControls();
-    if (event.target.matches('input,textarea,select,[contenteditable]')) return;
-    if (event.code === 'Space') { if (event.target.matches('button,a')) return; event.preventDefault(); toggle(); }
+    const hiddenConsoleTarget = document.fullscreenElement && event.target.closest?.('.p-console');
+    if (event.target.matches('input,textarea,select,[contenteditable]') && !hiddenConsoleTarget) return;
+    if (event.code === 'Space') { if (event.target.matches('button,a') && !hiddenConsoleTarget) return; event.preventDefault(); toggle(); }
     else if (event.key === 'ArrowRight') { event.preventDefault(); action(() => flow.next(), { transition: 'advance', narrationContinue: true }); }
     else if (event.key === 'ArrowLeft') { event.preventDefault(); action(() => flow.previous(), { narrationContinue: true }); }
     else if (event.key.toLowerCase() === 'r') action(() => flow.restart(), { narrationPlay: true, restart: true });
@@ -810,7 +814,11 @@
       render(performance.now());
     }
   });
-  document.addEventListener('fullscreenchange', () => { resize(); showControls(); }); window.addEventListener('resize', resize);
+  document.addEventListener('fullscreenchange', () => {
+    const app = $('p-app');
+    if (document.fullscreenElement === app) { document.activeElement?.blur?.(); app.setAttribute('tabindex', '-1'); app.focus?.({ preventScroll: true }); }
+    resize(); showControls();
+  }); window.addEventListener('resize', resize);
 
   // Diagnóstico público da própria proposta; não contém dados internos.
   window.RHProposal = {
