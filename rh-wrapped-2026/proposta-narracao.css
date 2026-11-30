@@ -8,12 +8,16 @@
   --narrator-accent: var(--show-accent, var(--acid, #e4ef77));
 
   position: absolute;
-  left: 1350px;
+  left: auto;
+  right: 70px;
   top: 130px;
   z-index: 60;
-  width: 500px;
-  height: 212px;
-  padding: 18px;
+  box-sizing: border-box;
+  width: var(--narrator-width, 540px);
+  max-width: calc(100% - 140px);
+  min-height: 212px;
+  height: auto;
+  padding: 22px 26px 24px 34px;
   border: 1px solid #fff6e82b;
   border-radius: 28px 0 28px 0;
   color: #fff8ed;
@@ -22,6 +26,20 @@
     0 15px 36px #070d1c2e;
   pointer-events: none;
   isolation: isolate;
+  transition: width 320ms cubic-bezier(0.22, 0.72, 0.24, 1);
+}
+
+.p-app #p-stage #p-narrator:not([hidden]):not([data-card-entry="still"]) {
+  animation: p-narrator-enter 700ms cubic-bezier(0.22, 0.72, 0.24, 1) both;
+}
+
+.p-app.is-paused #p-stage #p-narrator {
+  animation-play-state: paused;
+}
+
+@keyframes p-narrator-enter {
+  from { opacity: 0; transform: translate(18px, 6px); }
+  to { opacity: 1; transform: translate(0, 0); }
 }
 
 .p-app #p-stage .p-narrator-header {
@@ -156,8 +174,6 @@
   width: 100%;
   margin: 14px 0 0;
   padding: 0;
-  max-height: 2.4em;
-  overflow: hidden;
   color: #fff8ed;
   font: 600 22px/1.2 Arial, Helvetica, sans-serif;
   letter-spacing: -0.15px;
@@ -192,6 +208,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .p-app #p-stage #p-narrator,
+  .p-app #p-stage #p-narrator:not([hidden]):not([data-card-entry="still"]) {
+    animation: none;
+    transition: none;
+    opacity: 1;
+    transform: none;
+  }
+
   .p-app #p-stage .p-narrator-avatar::before {
     transition: none;
   }

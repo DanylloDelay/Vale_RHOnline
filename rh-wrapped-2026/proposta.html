@@ -14,8 +14,8 @@
   <link rel="stylesheet" href="proposta-fotos.css?v=ba74bcca2c97">
   <link rel="stylesheet" href="proposta-encerramento.css?v=fc39e32269cc">
   <link rel="stylesheet" href="proposta-estrelas.css?v=26e5c7500f87">
-  <link rel="stylesheet" href="proposta-passagens.css?v=dda65b7814a3">
-  <link rel="stylesheet" href="proposta-narracao.css?v=2421bbc7585d">
+  <link rel="stylesheet" href="proposta-passagens.css?v=f656e8dd7f3b">
+  <link rel="stylesheet" href="proposta-narracao.css?v=4d722a3063c6">
   <link rel="stylesheet" href="proposta-marca.css?v=1370e34f2967">
   <link rel="stylesheet" href="proposta-editor.css?v=6a9c61621287">
   <link rel="stylesheet" href="proposta-firebase.css?v=fba4c547434f">
@@ -32,9 +32,10 @@
   <script src="content/firebase-config.js?v=417083a425e9" defer></script>
   <script src="js/proposal-firebase.js?v=816b83788e0d" defer></script>
   <script src="js/proposal-editor.js?v=e3c0f2739ccc" defer></script>
-  <script src="content/narration.js?v=700cfd452e55" defer></script>
+  <script src="content/narration.js?v=40f4f7052f28" defer></script>
   <script src="js/proposal-narration.js?v=712076eb232e" defer></script>
-  <script src="js/proposal.js?v=2135223b61ac" defer></script>
+  <script src="js/proposal-narrator-card.js?v=d7eae7b7051d" defer></script>
+  <script src="js/proposal.js?v=480bce57df9b" defer></script>
 </head>
 <body>
   <main id="p-app" class="app p-app">
@@ -116,7 +117,12 @@
         </div>
         <div id="p-show-outro" class="p-show-outro" aria-hidden="true" hidden>
           <div class="p-outro-background"></div><p class="p-outro-words">RH MATRICIAIS</p>
-          <div class="p-outro-combined"><span>RH MATRICIAIS</span><span>PROJETOS</span><span>RH ONLINE</span></div>
+          <div class="p-outro-combined">
+            <div class="p-outro-final-lights"></div><span class="p-outro-final-star">✳</span>
+            <div class="p-outro-final-copy"><span>QUE VENHAM OS</span><strong>PRÓXIMOS<br>HITS!</strong></div>
+            <b class="p-outro-final-year">2026</b>
+            <div class="vinyl p-outro-final-record"><div class="vinyl-label"><span>#HITS</span><b>2026</b></div></div>
+          </div>
           <div class="p-outro-left"></div><div class="p-outro-right"></div>
         </div>
         <div id="p-act-handoff" class="p-act-handoff" aria-hidden="true" hidden>

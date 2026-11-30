@@ -13,6 +13,17 @@ window.PROPOSAL_NARRATION = {
         "zoom": 1.25,
         "origin": "50% 30%"
       },
+      "speech": {
+        "start": 10.9,
+        "lead": 2,
+        "end": 95.8
+      },
+      "stars": {
+        "at": 45,
+        "revealAt": 49.2,
+        "end": 95.8,
+        "pageDuration": 11.65
+      },
       "handoff": {
         "start": 95.8,
         "end": 101.982042
@@ -24,25 +35,25 @@ window.PROPOSAL_NARRATION = {
           "page": 0
         },
         {
-          "at": 54.42,
+          "at": 45,
           "act": 1,
           "page": 0,
           "pageId": "matricial-1"
         },
         {
-          "at": 66.4,
+          "at": 60.85,
           "act": 1,
           "page": 1,
           "pageId": "matricial-2"
         },
         {
-          "at": 78.8,
+          "at": 72.5,
           "act": 1,
           "page": 2,
           "pageId": "online-1"
         },
         {
-          "at": 90.56,
+          "at": 84.15,
           "act": 1,
           "page": 3,
           "pageId": "online-2"
@@ -207,9 +218,14 @@ window.PROPOSAL_NARRATION = {
         "zoom": 1.8,
         "origin": "50% 30%"
       },
+      "speech": {
+        "start": 1.72,
+        "lead": 2,
+        "end": 43.3
+      },
       "outro": {
         "start": 43.3,
-        "closeAt": 47.4,
+        "closeAt": 49.2,
         "end": 50.886531
       },
       "timeline": [

@@ -101,7 +101,7 @@
   let transitionAt = -10000, previousFrame = performance.now(), frames = 0, frameMs = 0;
   const STARS_HANDOFF_DURATION = 4.2, STARS_REVEAL_AT = 2.55;
   const FINALE_HANDOFF_DURATION = 4.6, FINALE_REVEAL_AT = 2.7;
-  let starsBridge = false, starsIntroDelay = 0, starsOpeningTime = 0;
+  let starsBridge = false, starsIntroDelay = 0, starsOpeningTime = 0, starsNarrationAt = null;
   let finaleBridge = false, finaleBridgeCovered = false, finaleIntroDelay = 0;
   let finaleNarrationPending = false;
   let clipBridge = false, clipRevealAt = null, clipRevealSpin = 0, clipEntryCovered = false, clipTailSuppressed = false, outroSuppressed = false;
@@ -111,7 +111,7 @@
   const phaseTime = () => phaseBase + (motionPaused ? 0 : (performance.now() - phaseAnchor) / 1000);
   const resetPhase = () => { phaseBase = 0; phaseAnchor = performance.now(); motionPaused = false; };
   function cancelBridges() {
-    starsBridge = false; starsIntroDelay = 0;
+    starsBridge = false; starsIntroDelay = 0; starsNarrationAt = null;
     finaleBridge = false; finaleBridgeCovered = false; finaleIntroDelay = 0; finaleNarrationPending = false; clipBridge = false; clipRevealAt = null;
   }
   function startFinaleBridge(enabled = true) {
@@ -128,7 +128,7 @@
         flow.goAct(marker.act, { play: false });
         const length = marker.act === 1 ? C.manualPages.length : marker.act === 3 ? C.finale.pages.length : 1;
         flow.state.page = Math.min(length - 1, marker.page);
-      }, { capture: false, narration: true, transition: meta.reason === 'time' ? 'advance' : undefined });
+      }, { capture: false, narration: true, narrationAt: marker.at, transition: meta.reason === 'time' ? 'advance' : undefined });
     },
     onEnded(key) {
       if (key === 'opening') { const tail = narrationConfig.tracks?.opening?.handoff; narration.stop({ clear: true }); action(() => flow.goAct(2), { capture: false, narration: true, transition: tail ? undefined : 'clip', clipTailEnd: Boolean(tail), clipTailSpin: tail ? (tail.end - tail.start) * 18 : 0 }); }
@@ -140,10 +140,12 @@
     const timing = narrationConfig?.tracks?.opening?.handoff;
     return !clipTailSuppressed && timing && state?.key === 'opening' && state.time >= timing.start && s.act === 1 ? { time: Math.max(0, state.time - timing.start), duration: Math.max(0.1, timing.end - timing.start) } : null;
   }
-  function selectNarration(s, play = false) {
+  function selectNarration(s, play = false, revealedPage = false) {
     if (!narration?.enabled) return;
     if (s.act === 2) { narration.stop({ clear: true }); return; }
     const anchor = narration.anchor(s.act, s.page); if (!anchor) return;
+    const revealAt = narrationConfig?.tracks?.opening?.stars?.revealAt;
+    if (revealedPage && s.act === 1 && s.page === 0 && Number.isFinite(revealAt)) anchor.time = revealAt;
     narration.select(anchor.key, anchor.time, { emit: false }); narration.setMuted(s.muted);
     clipTailSuppressed = false; outroSuppressed = false;
     if (play) { motionPaused = false; narration.play(anchor.key); }
@@ -248,6 +250,7 @@
     if (!options.narration && narration?.getState().key === 'finale' && (before.act !== after.act || before.page !== after.page || options.restart || options.preview)) outroSuppressed = true;
     // Navegação manual cancela uma passagem em andamento. Saltos e prévias não a reiniciam.
     cancelBridges();
+    if (options.narration && after.act === 1 && Number.isFinite(options.narrationAt)) starsNarrationAt = options.narrationAt;
     if (options.transport && before.act === 2 && after.act === 2 && before.time === after.time) clipRevealAt = preservedReveal;
     // Uma busca manual deve mostrar o destino inteiro, inclusive se o salto
     // cruzar uma fronteira por poucos milissegundos com a música pausada.
@@ -256,14 +259,15 @@
       resetPhase(); transitionAt = performance.now(); renderKey = '';
     }
     if (!wasBridging && !reduced && options.transition === 'advance' && before.started && before.act === 0 && after.act === 1 && after.page === 0) {
-      starsBridge = true; starsIntroDelay = options.narration ? STARS_HANDOFF_DURATION : STARS_REVEAL_AT;
+      const timing = narrationConfig?.tracks?.opening?.stars;
+      starsBridge = true; starsIntroDelay = options.narration ? timing && Number.isFinite(timing.revealAt - timing.at) ? timing.revealAt - timing.at : STARS_HANDOFF_DURATION : STARS_REVEAL_AT;
       starsOpeningTime = Math.min(beforePhase, 5.6 + C.areaWords.length * 1.6);
     }
     if (!wasBridging && ['advance', 'finish'].includes(options.transition) && before.act === 2 && after.act === 3) startFinaleBridge();
     if ((options.transition === 'clip' || options.transition === 'advance' && before.act === 1) && after.act === 2 && after.time === 0) { clipBridge = true; clipEntryCovered = true; }
     else if (before.act !== after.act) { clipEntryCovered = Boolean(options.clipTailEnd); if (options.clipTailEnd) { clipRevealAt = 0; clipRevealSpin = options.clipTailSpin || 0; } }
     if (!options.narration && (options.narrationPlay || options.preview || before.act !== after.act || before.page !== after.page || !before.started)) {
-      selectNarration(after, !finaleNarrationPending && Boolean(options.narrationPlay || options.narrationContinue && narrationWasPlaying));
+      selectNarration(after, !finaleNarrationPending && Boolean(options.narrationPlay || options.narrationContinue && narrationWasPlaying), options.preview || !options.transition);
     }
     if (before.act !== after.act || before.time !== after.time || before.playing !== after.playing || wasClipBridging && !clipBridge && after.act === 2) syncSound();
     render(performance.now()); showControls();
@@ -451,6 +455,8 @@
   function render(now) {
     const s = flow.snapshot();
     const handoffTime = phaseTime();
+    const narrationState = narration?.getState();
+    const starsTime = starsNarrationAt != null && narrationState?.key === 'opening' ? Math.max(0, narrationState.time - starsNarrationAt) : handoffTime;
     if (clipRevealAt != null && s.time - clipRevealAt >= 0.9) clipRevealAt = null;
     const tail = openingTail(s), clipHandoffActive = Boolean(tail || (clipBridge || clipRevealAt != null) && s.act === 2);
     const clipHandoff = $('p-clip-handoff');
@@ -471,23 +477,23 @@
       }
     }
     if (clipBridge && s.act === 2 && handoffTime >= 4.2 && !motionPaused) { clipBridge = false; clipRevealAt = 0; clipRevealSpin = handoffTime * 18; if (s.playing) syncSound(); }
-    const starsHandoffActive = starsBridge && s.started && s.act === 1 && s.page === 0 && handoffTime < STARS_HANDOFF_DURATION;
-    const holdOpening = starsHandoffActive && handoffTime < STARS_REVEAL_AT;
+    const starsHandoffActive = starsBridge && s.started && s.act === 1 && s.page === 0 && starsTime < STARS_HANDOFF_DURATION;
+    const holdOpening = starsHandoffActive && starsTime < STARS_REVEAL_AT;
     const starsHandoff = $('p-stars-handoff');
     if (starsHandoff) {
       starsHandoff.hidden = !starsHandoffActive;
       if (starsHandoffActive) {
-        const arrive = smooth(handoffTime / 0.8), reveal = smooth((handoffTime - STARS_REVEAL_AT) / (STARS_HANDOFF_DURATION - STARS_REVEAL_AT));
+        const arrive = smooth(starsTime / 0.8), reveal = smooth((starsTime - STARS_REVEAL_AT) / (STARS_HANDOFF_DURATION - STARS_REVEAL_AT));
         opacity(starsHandoff.querySelector('.p-stars-cover'), arrive * (1 - reveal));
-        const light = ease((handoffTime - 0.2) / 0.8) * (1 - smooth((handoffTime - 2.55) / 1.15));
+        const light = ease((starsTime - 0.2) / 0.8) * (1 - smooth((starsTime - 2.55) / 1.15));
         opacity(starsHandoff.querySelector('.p-stars-beam-left'), light * 0.7);
         opacity(starsHandoff.querySelector('.p-stars-beam-right'), light * 0.65);
         transform(starsHandoff.querySelector('.p-stars-beam-left'), `translateX(${-100 + arrive * 100 - reveal * 80}px) rotate(${-24 + arrive * 12 - reveal * 6}deg)`);
         transform(starsHandoff.querySelector('.p-stars-beam-right'), `translateX(${100 - arrive * 100 + reveal * 80}px) rotate(${24 - arrive * 12 + reveal * 6}deg)`);
-        const emblemIn = ease((handoffTime - 0.18) / 0.7), emblemOut = smooth((handoffTime - 2.6) / 1.1);
+        const emblemIn = ease((starsTime - 0.18) / 0.7), emblemOut = smooth((starsTime - 2.6) / 1.1);
         opacity(starsHandoff.querySelector('.p-stars-emblem'), emblemIn * (1 - emblemOut));
-        transform(starsHandoff.querySelector('.p-stars-emblem'), `translate(-50%,-50%) scale(${0.68 + emblemIn * 0.32 + emblemOut * 0.18}) rotate(${-26 + emblemIn * 26 + handoffTime * 9}deg)`);
-        const copyIn = smooth((handoffTime - 0.45) / 0.55), copyOut = smooth((handoffTime - 2.45) / 0.8);
+        transform(starsHandoff.querySelector('.p-stars-emblem'), `translate(-50%,-50%) scale(${0.68 + emblemIn * 0.32 + emblemOut * 0.18}) rotate(${-26 + emblemIn * 26 + starsTime * 9}deg)`);
+        const copyIn = smooth((starsTime - 0.45) / 0.55), copyOut = smooth((starsTime - 2.45) / 0.8);
         opacity(starsHandoff.querySelector('.p-stars-copy'), copyIn * (1 - copyOut));
         transform(starsHandoff.querySelector('.p-stars-copy'), `translateY(${(1 - copyIn) * 72 - copyOut * 42}px)`);
       }
@@ -539,7 +545,7 @@
       }
     }
     if (s.started && (s.act === 0 || holdOpening)) animateOpening(holdOpening ? starsOpeningTime : Math.min(phaseTime(), 5.6 + C.areaWords.length * 1.6));
-    if (s.started && s.act === 1) animateStars(Math.max(0, phaseTime() - starsIntroDelay));
+    if (s.started && s.act === 1) animateStars(Math.max(0, starsTime - starsIntroDelay));
     if (s.started && s.act === 2) animateClip(s.time);
     else $('p-curtain').hidden = true;
     if (s.started && s.act === 3) {
@@ -605,7 +611,9 @@
   function renderNarrator(s) {
     const card = $('p-narrator'); if (!card) return;
     const state = narration?.getState(), outro = narrationConfig?.tracks?.finale?.outro; card.hidden = !s.started || s.act === 2 || !state?.speaker || Boolean(openingTail(s, state)) || state.key === 'finale' && outro && state.time >= outro.start;
-    if (card.hidden) return;
+    const speech = narrationConfig?.tracks?.[state?.key]?.speech;
+    if (speech && (state.time < Math.max(0, speech.start - (speech.lead || 0)) || state.time >= speech.end)) card.hidden = true;
+    if (card.hidden) { window.ProposalNarratorCard?.update(card, { caption: state?.caption || '', visible: false, speakerKey: state?.key }); return; }
     const image = $('p-narrator-image'), source = localMedia(state.speaker.image);
     if (image) { if (image.getAttribute?.('src') !== source) image.src = source; image.style.objectPosition = state.speaker.position || '50% 50%'; }
     card.style.setProperty('--narrator-photo-scale', Math.min(3, Math.max(1, Number(state.speaker.zoom) || 1)));
@@ -615,6 +623,7 @@
     if ($('p-narrator-name')) $('p-narrator-name').textContent = state.speaker.name || '';
     if ($('p-narrator-caption')) $('p-narrator-caption').textContent = state.caption;
     if ($('p-narrator-status')) $('p-narrator-status').textContent = state.speaker.role || '';
+    window.ProposalNarratorCard?.update(card, { caption: state.caption, visible: true, speakerKey: state.key });
   }
 
   function renderOutro(s) {
@@ -623,11 +632,14 @@
     const active = !outroSuppressed && timing && s.act === 3 && state?.key === 'finale' && state.time >= timing.start;
     element.hidden = !active; if (!active) return;
     const time = state.time - timing.start, end = Math.max(0.1, timing.end - timing.start);
-    const words = ['RH MATRICIAIS', 'PROJETOS', 'RH ONLINE'], index = Math.min(2, Math.floor(time / 1.05));
+    const words = ['RH', 'MATRICIAIS', 'PROJETOS', 'RH ONLINE'], index = Math.min(3, Math.floor(time / 0.85));
     const word = element.querySelector('.p-outro-words'); if (word) word.textContent = words[index];
-    const local = time - index * 1.05, fade = smooth(local / 0.35) * (1 - smooth((local - 0.72) / 0.33));
-    opacity(word, time < 3.15 ? fade : 0); transform(word, `translateY(${reduced ? 0 : (1 - fade) * 34}px)`);
-    opacity(element.querySelector('.p-outro-combined'), smooth((time - 2.9) / 0.65));
+    const local = time - index * 0.85, fade = smooth(local / 0.25) * (1 - smooth((local - 0.6) / 0.25));
+    opacity(word, time < 3.4 ? fade : 0); transform(word, `translateY(${reduced ? 0 : (1 - fade) * 34}px)`);
+    const finale = smooth((time - 3.1) / 0.3);
+    opacity(element.querySelector('.p-outro-combined'), finale);
+    transform(element.querySelector('.p-outro-final-record'), `rotate(${reduced ? 12 : time * 12}deg)`);
+    transform(element.querySelector('.p-outro-final-star'), `rotate(${reduced ? 10 : time * 5}deg) scale(${0.8 + finale * 0.2})`);
     const closed = state.finished ? 1 : smooth((state.time - timing.closeAt) / Math.max(0.1, timing.end - timing.closeAt));
     transform(element.querySelector('.p-outro-left'), `translateX(${reduced ? 0 : -105 * (1 - closed)}%)`);
     transform(element.querySelector('.p-outro-right'), `translateX(${reduced ? 0 : 105 * (1 - closed)}%)`);
